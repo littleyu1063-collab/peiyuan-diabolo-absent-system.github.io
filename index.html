@@ -1061,8 +1061,11 @@
           this.leavesColRef = collection(this.db, 'artifacts', this.appId, 'leave_entries');
           this.absentsColRef = collection(this.db, 'artifacts', this.appId, 'absent_entries');
 
-          const snap = await getDoc(this.docRef);
+          // 先建立实时监听并标记就绪，避免初始化慢时错过写入
           this.ready = true;
+          this.subscribe();
+
+          const snap = await getDoc(this.docRef);
           this.setBadgeStatus('connected', '云端已同步', `共享房间已连接（项目：${firebaseConfig.projectId}）`);
 
           if (snap.exists() && snap.data()?.payload) {
@@ -1075,8 +1078,6 @@
           if (!snap.exists() && window.Store?.data) {
             await this.pushState(window.Store.data);
           }
-
-          this.subscribe();
         } catch (err) {
           this.ready = false;
           const errCode = err?.code || 'unknown';
@@ -1096,8 +1097,8 @@
       async pullNow() {
         if (!this.docRef || !this.user || !this.ready) {
           await this.init();
-          return;
         }
+        if (!this.docRef || !this.ready) return;
         try {
           const snap = await getDoc(this.docRef);
           this.setBadgeStatus('connected', '云端已同步', '已手动拉取最新云端数据');
