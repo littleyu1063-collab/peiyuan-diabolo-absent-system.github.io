@@ -158,6 +158,10 @@
             <span class="hidden sm:inline-flex items-center rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] font-semibold text-white">
               白配暗蓝
             </span>
+            <span id="cloud-sync-badge" class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+              <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+              正在连接同步...
+            </span>
           </div>
           <p class="truncate text-xs text-slate-500">
             请假申报 · 缺席登记 · 独立审批 · 分数查询
@@ -1051,6 +1055,7 @@
     ];
 
     const STORAGE_KEY = 'pydt_diabolo_attendance_system_v2';
+    const CLOUD_DOC_ID = 'pydt-diabolo-shared-room';
 
     const DEFAULT_DATA = {
       settings: {
@@ -1116,12 +1121,13 @@
 
     const Store = {
       data: null,
+      saveTimer: null,
+      cloudSaveFn: null,
       load() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) {
             this.data = structuredClone(DEFAULT_DATA);
-            this.save();
             return;
           }
           const parsed = JSON.parse(raw);
@@ -1148,23 +1154,32 @@
           this.data = structuredClone(DEFAULT_DATA);
         }
       },
-      save() {
+      save(skipCloud = false) {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
         } catch (err) {
           console.error('保存本地数据失败：', err);
-          showBanner('存储空间不足或浏览器限制，部分大型照片可能未能持久保存。', 'warn');
+        }
+        if (!skipCloud && typeof this.cloudSaveFn === 'function') {
+          if (this.saveTimer) clearTimeout(this.saveTimer);
+          this.saveTimer = setTimeout(() => {
+            this.cloudSaveFn(this.data);
+          }, 150);
         }
       },
     };
+    window.Store = Store;
+    window.renderAll = () => renderAll();
+    window.DEFAULT_DATA = DEFAULT_DATA;
+    window.CLOUD_DOC_ID = CLOUD_DOC_ID;
 
     const UIState = {
-      topMode: 'member', // 'member' | 'mgmt'
-      memberTab: 'apply', // 'apply' | 'records' | 'scores'
-      mgmtRole: null, // null | 'secretary' | 'presidium'
-      mgmtTab: 'review', // 'review' | 'absent' | 'roster' | 'presidium'
-      reviewFilter: 'all', // 'all' | 'pending' | 'approved'
-      pendingProofs: [], // { name, dataUrl }
+      topMode: 'member',
+      memberTab: 'apply',
+      mgmtRole: null,
+      mgmtTab: 'review',
+      reviewFilter: 'all',
+      pendingProofs: [],
       pendingApproveLeaveId: null,
       activeModalLeaveId: null,
     };
@@ -2759,6 +2774,135 @@
       if (absentDateInput) absentDateInput.value = todayISO();
       renderAll();
     });
+  </script>
+
+  <!-- 实时多设备云端同步模块：让 A 手机与 B 手机数据实时互通 -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    function updateSyncBadge(status) {
+      const badge = document.getElementById('cloud-sync-badge');
+      if (!badge) return;
+      if (status === 'connected') {
+        badge.className = 'inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800';
+        badge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>多机实时已同步';
+      } else if (status === 'syncing') {
+        badge.className = 'inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold text-sky-800';
+        badge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-sky-500 animate-pulse"></span>同步中...';
+      } else {
+        badge.className = 'inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800';
+        badge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>本地离线模式';
+      }
+    }
+
+    async function initCloudSync() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          updateSyncBadge('offline');
+          return;
+        }
+        const rawAppId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const appId = String(rawAppId || 'default-app-id').trim() || 'default-app-id';
+        const docId = String(window.CLOUD_DOC_ID || 'pydt-diabolo-shared-room').trim() || 'pydt-diabolo-shared-room';
+        const firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // 先完成身份认证，再进行数据读写
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        const user = auth.currentUser;
+        if (!user) {
+          updateSyncBadge('offline');
+          return;
+        }
+
+        const sharedDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'diabolo_sync', docId);
+        let isApplyingRemote = false;
+
+        // 绑定上传方法
+        window.Store.cloudSaveFn = async (data) => {
+          if (isApplyingRemote || !auth.currentUser) return;
+          try {
+            updateSyncBadge('syncing');
+            const payload = {
+              jsonPayload: JSON.stringify(data),
+              updatedAt: Date.now(),
+            };
+            await setDoc(sharedDocRef, payload, { merge: true });
+            updateSyncBadge('connected');
+          } catch (err) {
+            console.error('同步写入失败：', err);
+            updateSyncBadge('offline');
+          }
+        };
+
+        // 实时监听其他手机的更新
+        onSnapshot(
+          sharedDocRef,
+          (snap) => {
+            if (!snap.exists()) {
+              // 首次创建共享房间数据
+              window.Store.cloudSaveFn(window.Store.data);
+              updateSyncBadge('connected');
+              return;
+            }
+            const raw = snap.data()?.jsonPayload;
+            if (!raw) {
+              updateSyncBadge('connected');
+              return;
+            }
+            try {
+              const parsed = JSON.parse(raw);
+              if (parsed && typeof parsed === 'object') {
+                isApplyingRemote = true;
+                window.Store.data = {
+                  settings: {
+                    baseScore: Number(parsed?.settings?.baseScore) || 100,
+                    secretaryPass: parsed?.settings?.secretaryPass || '1234',
+                    presidiumPass: parsed?.settings?.presidiumPass || '8888',
+                    leaveDeductionRules: Array.isArray(parsed?.settings?.leaveDeductionRules)
+                      ? parsed.settings.leaveDeductionRules
+                      : structuredClone(window.DEFAULT_DATA.settings.leaveDeductionRules),
+                    approvers: Array.isArray(parsed?.settings?.approvers)
+                      ? parsed.settings.approvers
+                      : structuredClone(window.DEFAULT_DATA.settings.approvers),
+                    roster: Array.isArray(parsed?.settings?.roster)
+                      ? parsed.settings.roster
+                      : structuredClone(window.DEFAULT_DATA.settings.roster),
+                  },
+                  leaveRecords: Array.isArray(parsed?.leaveRecords) ? parsed.leaveRecords : [],
+                  absentRecords: Array.isArray(parsed?.absentRecords) ? parsed.absentRecords : [],
+                };
+                window.Store.save(true);
+                window.renderAll();
+                isApplyingRemote = false;
+              }
+              updateSyncBadge('connected');
+            } catch (parseErr) {
+              isApplyingRemote = false;
+              console.error('解析同步数据失败：', parseErr);
+            }
+          },
+          (err) => {
+            console.error('实时监听失败：', err);
+            updateSyncBadge('offline');
+          }
+        );
+      } catch (err) {
+        console.error('初始化云端同步失败：', err);
+        updateSyncBadge('offline');
+      }
+    }
+
+    initCloudSync();
   </script>
 </body>
 </html>
