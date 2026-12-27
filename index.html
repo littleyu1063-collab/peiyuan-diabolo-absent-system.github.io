@@ -1065,18 +1065,24 @@
           this.leavesColRef = collection(this.db, 'artifacts', this.appId, 'leave_entries');
           this.absentsColRef = collection(this.db, 'artifacts', this.appId, 'absent_entries');
 
+          this.ready = false;
+          const snap = await getDoc(this.docRef);
           this.ready = true;
           this.subscribe();
 
-          const snap = await getDoc(this.docRef);
-          this.setBadgeStatus('connected', '云端已同步', `共享房间已连接（项目：${firebaseConfig.projectId}）`);
-
+          await this.fetchCollectionsSnapshot();
           if (snap.exists() && snap.data()?.payload) {
             this.applyRemotePayload(snap.data().payload);
+          } else {
+            this.rebuildCombinedRecords();
           }
 
-          await this.fetchCollectionsSnapshot();
-          this.rebuildCombinedRecords();
+          const cloudLeaveCount = Array.from(this.remoteLeavesMap.values()).filter(Boolean).length;
+          this.setBadgeStatus(
+            'connected',
+            '云端已同步',
+            `已连上房间 ${this.appId}（云端请假库共 ${cloudLeaveCount} 条）`
+          );
 
           if (!snap.exists() && window.Store?.data) {
             await this.pushState(window.Store.data);
