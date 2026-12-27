@@ -1084,6 +1084,10 @@
             `已连上房间 ${this.appId}（云端请假库共 ${cloudLeaveCount} 条）`
           );
 
+          if (window.Store?.data) {
+            this.rebuildCombinedRecords();
+          }
+
           if (!snap.exists() && window.Store?.data) {
             await this.pushState(window.Store.data);
           }
@@ -1142,6 +1146,61 @@
         return Array.from(map.values());
       },
 
+      normalizePayload(stateData = {}) {
+        const fallback = typeof window.createInitialState === 'function' ? window.createInitialState() : {};
+        const settings = {
+          ...(fallback.settings || {}),
+          ...(stateData.settings || {}),
+          approvalPasswords: {
+            ...((fallback.settings && fallback.settings.approvalPasswords) || {}),
+            ...((stateData.settings && stateData.settings.approvalPasswords) || {})
+          }
+        };
+        return {
+          settings,
+          members: Array.isArray(stateData.members) ? stateData.members : (fallback.members || []),
+          leaveRecords: Array.isArray(stateData.leaveRecords) ? stateData.leaveRecords : (fallback.leaveRecords || []),
+          absentRecords: Array.isArray(stateData.absentRecords) ? stateData.absentRecords : (fallback.absentRecords || [])
+        };
+      },
+
+      applyRemotePayload(payload) {
+        if (!payload || typeof payload !== 'object' || !window.Store?.data) return;
+        this.isApplyingRemote = true;
+        try {
+          const normalized = this.normalizePayload(payload);
+          const fallback = typeof window.createInitialState === 'function' ? window.createInitialState() : {};
+          window.Store.data.settings = {
+            ...(fallback.settings || {}),
+            ...(window.Store.data.settings || {}),
+            ...normalized.settings,
+            approvalPasswords: {
+              ...((fallback.settings && fallback.settings.approvalPasswords) || {}),
+              ...((window.Store.data.settings && window.Store.data.settings.approvalPasswords) || {}),
+              ...((normalized.settings && normalized.settings.approvalPasswords) || {})
+            }
+          };
+          if (Array.isArray(payload.members)) {
+            window.Store.data.members = payload.members;
+          }
+          if (Array.isArray(payload.leaveRecords)) {
+            window.Store.data._baseLeaves = payload.leaveRecords;
+          }
+          if (Array.isArray(payload.absentRecords)) {
+            window.Store.data._baseAbsents = payload.absentRecords;
+          }
+          this.rebuildCombinedRecords();
+          if (typeof window.applySettingsToUI === 'function') {
+            window.applySettingsToUI();
+          }
+          if (typeof window.populateClassSelects === 'function') {
+            window.populateClassSelects();
+          }
+        } finally {
+          this.isApplyingRemote = false;
+        }
+      },
+
       rebuildCombinedRecords() {
         if (!window.Store?.data) return;
         const baseLeaves = Array.isArray(window.Store.data._baseLeaves) ? window.Store.data._baseLeaves : window.Store.data.leaveRecords || [];
@@ -1170,7 +1229,9 @@
         window.Store.data.absentRecords = Array.from(absentMap.values());
 
         try {
-          localStorage.setItem(window.STORAGE_KEY, JSON.stringify(window.Store.data));
+          if (window.STORAGE_KEY) {
+            localStorage.setItem(window.STORAGE_KEY, JSON.stringify(window.Store.data));
+          }
         } catch (_) {}
 
         if (typeof window.updatePendingBadges === 'function') window.updatePendingBadges();
@@ -1182,46 +1243,12 @@
         if (typeof window.renderAdminScoreTable === 'function') window.renderAdminScoreTable();
       },
 
-      normalizePayload(raw) {
-        const base = window.createInitialState ? window.createInitialState() : {};
-        if (!raw || typeof raw !== 'object') return base;
-        const mergedSettings = {
-          ...(base.settings || {}),
-          ...(raw.settings || {}),
-          approvalPasswords: {
-            ...((base.settings && base.settings.approvalPasswords) || {}),
-            ...((raw.settings && raw.settings.approvalPasswords) || {})
-          }
-        };
-        const currentLocal = window.Store?.data || {};
-        return {
-          settings: mergedSettings,
-          members: this.mergeRecordsById(currentLocal.members, raw.members),
-          leaveRecords: this.mergeRecordsById(currentLocal.leaveRecords, raw.leaveRecords),
-          absentRecords: this.mergeRecordsById(currentLocal.absentRecords, raw.absentRecords),
-          updatedAt: raw.updatedAt || Date.now()
-        };
-      },
-
-      applyRemotePayload(remoteData) {
-        if (!window.Store || !remoteData) return;
-        const normalized = this.normalizePayload(remoteData);
-        this.isApplyingRemote = true;
-        try {
-          window.Store.data._baseLeaves = normalized.leaveRecords || [];
-          window.Store.data._baseAbsents = normalized.absentRecords || [];
-          window.Store.data.settings = normalized.settings;
-          window.Store.data.members = normalized.members;
+      onStoreReady() {
+        if (this.ready && window.Store?.data) {
           this.rebuildCombinedRecords();
-
-          if (typeof window.applySettingsToUI === 'function') window.applySettingsToUI();
-          if (typeof window.populateClassSelects === 'function') window.populateClassSelects();
-          if (typeof window.renderAdminMemberList === 'function') window.renderAdminMemberList();
-          if (window.UIState?.adminTab === 'settings' && window.isPresidium?.() && typeof window.renderAdminSettingsForm === 'function') {
-            window.renderAdminSettingsForm();
-          }
-        } finally {
-          this.isApplyingRemote = false;
+          const list = window.Store.data.leaveRecords || [];
+          const cloudLeaveCount = Array.from(this.remoteLeavesMap.values()).filter(Boolean).length;
+          this.lastDetail = `已连上房间 ${this.appId}（云端请假库共 ${cloudLeaveCount} 条，当前已合并 ${list.length} 条）`;
         }
       },
 
@@ -1498,11 +1525,16 @@
             };
           } else {
             this.data = createInitialState();
-            this.save();
           }
         } catch (err) {
           console.error('加载本地数据失败：', err);
           this.data = createInitialState();
+        }
+        window.Store = this;
+        window.STORAGE_KEY = STORAGE_KEY;
+        window.createInitialState = createInitialState;
+        if (window.CloudSyncBridge?.onStoreReady) {
+          window.CloudSyncBridge.onStoreReady();
         }
       },
       save() {
@@ -1531,7 +1563,7 @@
       lockUntil: 0,
       lockTimerId: null
     };
-
+    window.UIState = UIState;
     function isPresidium() {
       return UIState.adminRole === 'presidium';
     }
