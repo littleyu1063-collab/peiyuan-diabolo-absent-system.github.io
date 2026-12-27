@@ -730,6 +730,44 @@
             </div>
           </div>
 
+          <!-- 主席团自定义扣分事项（例如：特假扣 2 分），支持添加与删除 -->
+          <div class="bg-indigo-50/50 border border-indigo-100 rounded-xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-bold text-slate-800">请假扣分事项设置（仅主席团可添加/删除）</span>
+                <p class="text-[11px] text-slate-500 mt-0.5">添加事项与扣分后，用户端请假理由将同步出现该选项，选择后默认按此分值扣分</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+              <input
+                type="text"
+                id="custom-deduction-label"
+                placeholder="事项名称，例如：特假"
+                class="sm:col-span-6 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+              />
+              <input
+                type="number"
+                id="custom-deduction-points"
+                min="0"
+                max="100"
+                step="0.5"
+                placeholder="扣分，例如：2"
+                class="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+              />
+              <button
+                type="button"
+                onclick="addDeductionRuleItem()"
+                class="sm:col-span-3 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5"
+              >
+                <i class="fa-solid fa-plus"></i>
+                <span>添加</span>
+              </button>
+            </div>
+
+            <div id="admin-deduction-rules-list" class="divide-y divide-slate-200/80 bg-white border border-slate-200/80 rounded-xl overflow-hidden"></div>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">文书进入密码</label>
@@ -1470,6 +1508,12 @@
           baseScore: 100,
           defaultLeaveDeduction: 2,
           defaultAbsentDeduction: 5,
+          deductionRules: [
+            { id: 'rule-sick', label: '病假', points: 0 },
+            { id: 'rule-personal', label: '事假', points: 2 },
+            { id: 'rule-special', label: '特假', points: 2 },
+            { id: 'rule-official', label: '公假', points: 0 }
+          ],
           clerkPassword: 'clerk2026',
           presidiumPassword: 'presidium2026',
           approvalPasswords: {
@@ -1530,14 +1574,94 @@
             const mergedSettings = {
               ...initial.settings,
               ...(parsed.settings || {}),
+              deductionRules: Array.isArray(parsed.settings?.deductionRules) && parsed.settings.deductionRules.length > 0
+                ? parsed.settings.deductionRules
+                : initial.settings.deductionRules,
               approvalPasswords: {
                 ...initial.settings.approvalPasswords,
                 ...((parsed.settings && parsed.settings.approvalPasswords) || {})
               }
             };
-            if (!parsed.settings?.clerkPassword && parsed.settings?.adminPassword) {
-              mergedSettings.clerkPassword = parsed.settings.adminPassword;
-            }
+    function getDeductionRules() {
+      const rules = Store.data?.settings?.deductionRules;
+      if (Array.isArray(rules) && rules.length > 0) {
+        return rules;
+      }
+      const fallbackDed = Number(Store.data?.settings?.defaultLeaveDeduction) || 0;
+      return LEAVE_TYPES.map((label, idx) => ({
+        id: `rule-default-${idx}`,
+        label,
+        points: fallbackDed
+      }));
+    }
+
+    function getDefaultDeductionForType(typeLabel) {
+      const matched = getDeductionRules().find((r) => r.label === typeLabel);
+      if (matched) {
+        const pts = Number(matched.points);
+        return Number.isFinite(pts) && pts >= 0 ? pts : 0;
+      }
+      const fallbackDed = Number(Store.data?.settings?.defaultLeaveDeduction);
+      return Number.isFinite(fallbackDed) && fallbackDed >= 0 ? fallbackDed : 0;
+    }
+
+    function renderUserLeaveTypeButtons(preferredType = '') {
+      const container = document.getElementById('user-type-buttons');
+      const hiddenTypeEl = document.getElementById('user-type');
+      if (!container || !hiddenTypeEl) return;
+
+      const rules = getDeductionRules();
+      const currentVal = preferredType || hiddenTypeEl.value || rules[0]?.label || '病假';
+      const activeType = rules.some((r) => r.label === currentVal) ? currentVal : (rules[0]?.label || '病假');
+      hiddenTypeEl.value = activeType;
+
+      container.innerHTML = rules.map((r) => {
+        const active = r.label === activeType;
+        const ptsText = Number(r.points) > 0 ? `扣${escapeHTML(r.points)}` : '不扣分';
+        return `
+          <button
+            type="button"
+            onclick="selectUserLeaveType('${escapeHTML(r.label)}')"
+            data-type="${escapeHTML(r.label)}"
+            class="user-type-btn py-2 px-2 rounded-xl border text-xs sm:text-sm font-semibold transition flex flex-col items-center justify-center leading-tight ${
+              active
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }"
+          >
+            <span>${escapeHTML(r.label)}</span>
+            <span class="text-[10px] mt-0.5 ${active ? 'text-indigo-100' : 'text-slate-400'}">${ptsText}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectUserLeaveType(type) {
+      const rules = getDeductionRules();
+      if (!rules.some((r) => r.label === type)) return;
+      document.getElementById('user-type').value = type;
+      renderUserLeaveTypeButtons(type);
+    }
+
+    function applySettingsToUI() {
+      const s = Store.data.settings;
+      document.title = s.clubName || '扯铃社出缺席系统';
+      document.querySelectorAll('.app-title-text').forEach((el) => {
+        el.textContent = s.clubName || '扯铃社出缺席系统';
+      });
+      const annEl = document.getElementById('user-announcement-text');
+      if (annEl) annEl.textContent = s.announcement || '';
+
+      const baseBadge = document.getElementById('user-score-base-badge');
+      if (baseBadge) baseBadge.textContent = `基准分 ${s.baseScore}`;
+
+      const absentDedInput = document.getElementById('absent-deduction');
+      if (absentDedInput && !absentDedInput.dataset.touched) {
+        absentDedInput.value = s.defaultAbsentDeduction;
+      }
+
+      renderUserLeaveTypeButtons();
+    }
             if (parsed.settings?.approvalPassword && !parsed.settings?.approvalPasswords?.presidium1) {
               mergedSettings.approvalPasswords.presidium1 = parsed.settings.approvalPassword;
             }
@@ -1984,7 +2108,8 @@
       if (!studentId) return showUserError('请填写您的学号。');
       if (!CLASS_OPTIONS.includes(className)) return showUserError('请选择有效的班级。');
       if (!date) return showUserError('请选择请假日期。');
-      if (!LEAVE_TYPES.includes(type)) return showUserError('请选择请假理由（病假/事假/特假/公假）。');
+      const allowedTypes = getDeductionRules().map((r) => r.label);
+      if (!allowedTypes.includes(type)) return showUserError('请选择有效的请假理由。');
       if (UIState.userProofs.length === 0) return showUserError('必须附上至少 1 张请假证明单才能提交！');
 
       const exists = Store.data.members.some((m) => m.name === nameInput);
@@ -1997,7 +2122,7 @@
         });
       }
 
-      const defaultDed = Number(Store.data.settings.defaultLeaveDeduction) || 0;
+      const defaultDed = getDefaultDeductionForType(type);
       const newLeaveRecord = {
         id: 'lv-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
         name: nameInput,
@@ -2011,12 +2136,109 @@
         status: 'pending',
         deduction: defaultDed
       };
-      Store.data.leaveRecords.unshift(newLeaveRecord);
-
-      Store.save();
-      if (window.CloudSyncBridge?.syncSingleLeave) {
-        window.CloudSyncBridge.syncSingleLeave(newLeaveRecord, false);
+    function renderAdminDeductionRulesList() {
+      const listEl = document.getElementById('admin-deduction-rules-list');
+      if (!listEl) return;
+      const rules = getDeductionRules();
+      if (rules.length === 0) {
+        listEl.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">暂无扣分事项，请在上方添加</div>`;
+        return;
       }
+
+      listEl.innerHTML = rules.map((r) => `
+        <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="font-bold text-slate-800">${escapeHTML(r.label)}</span>
+            <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 font-semibold text-xs">扣 ${escapeHTML(r.points)} 分</span>
+          </div>
+          <button
+            type="button"
+            onclick="deleteDeductionRuleItem('${escapeHTML(r.id)}')"
+            class="px-2.5 py-1 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-semibold transition flex items-center gap-1 shrink-0"
+            title="删除此扣分事项"
+          >
+            <i class="fa-solid fa-trash"></i>
+            <span>删除</span>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function addDeductionRuleItem() {
+      if (!isPresidium()) {
+        showToast('仅限主席团添加扣分事项', 'error');
+        return;
+      }
+      const labelEl = document.getElementById('custom-deduction-label');
+      const pointsEl = document.getElementById('custom-deduction-points');
+      const label = (labelEl?.value || '').trim();
+      const points = parseFloat(pointsEl?.value);
+
+      if (!label) return showToast('请输入扣分事项名称（例如：特假）', 'error');
+      if (!Number.isFinite(points) || points < 0) return showToast('请输入有效的扣分分值（例如：2）', 'error');
+
+      const currentRules = [...getDeductionRules()];
+      const existingIdx = currentRules.findIndex((r) => r.label === label);
+      if (existingIdx >= 0) {
+        currentRules[existingIdx] = { ...currentRules[existingIdx], label, points };
+      } else {
+        currentRules.push({
+          id: 'rule-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+          label,
+          points
+        });
+      }
+
+      Store.data.settings.deductionRules = currentRules;
+      Store.save();
+      applySettingsToUI();
+      renderAdminDeductionRulesList();
+
+      if (labelEl) labelEl.value = '';
+      if (pointsEl) pointsEl.value = '';
+      showToast(`已设置「${label}」默认扣 ${points} 分`);
+    }
+
+    function deleteDeductionRuleItem(ruleId) {
+      if (!isPresidium()) {
+        showToast('仅限主席团删除扣分事项', 'error');
+        return;
+      }
+      const currentRules = getDeductionRules();
+      if (currentRules.length <= 1) {
+        return showToast('至少需保留 1 个请假理由选项', 'error');
+      }
+      const nextRules = currentRules.filter((r) => r.id !== ruleId);
+      Store.data.settings.deductionRules = nextRules;
+      Store.save();
+      applySettingsToUI();
+      renderAdminDeductionRulesList();
+      showToast('已删除该扣分事项');
+    }
+
+    function renderAdminSettingsForm() {
+      if (!isPresidium()) {
+        showToast('系统设置仅限主席团更改', 'error');
+        switchAdminTab('review');
+        return;
+      }
+      const s = Store.data.settings;
+      const p = s.approvalPasswords || {};
+      document.getElementById('setting-club-name').value = s.clubName || '';
+      document.getElementById('setting-announcement').value = s.announcement || '';
+      document.getElementById('setting-base-score').value = s.baseScore ?? 100;
+      document.getElementById('setting-leave-deduction').value = s.defaultLeaveDeduction ?? 2;
+      document.getElementById('setting-absent-deduction').value = s.defaultAbsentDeduction ?? 5;
+      document.getElementById('setting-clerk-password').value = s.clerkPassword || 'clerk2026';
+      document.getElementById('setting-presidium-password').value = s.presidiumPassword || 'presidium2026';
+      document.getElementById('setting-approval-p1').value = p.presidium1 || 'p1-2026';
+      document.getElementById('setting-approval-p2').value = p.presidium2 || 'p2-2026';
+      document.getElementById('setting-approval-p3').value = p.presidium3 || 'p3-2026';
+      document.getElementById('setting-approval-c1').value = p.clerk1 || 'c1-2026';
+      document.getElementById('setting-approval-c2').value = p.clerk2 || 'c2-2026';
+      document.getElementById('setting-approval-c3').value = p.clerk3 || 'c3-2026';
+      renderAdminDeductionRulesList();
+    }
 
       document.getElementById('user-name-search').value = '';
       document.getElementById('user-name-value').value = '';
