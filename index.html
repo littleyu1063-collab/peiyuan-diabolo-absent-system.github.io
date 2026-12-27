@@ -2782,6 +2782,10 @@
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+    const RELAY_ENDPOINT = 'https://kvdb.io/pydtDiaboloSyncRoom01/';
+    let relayPollTimer = null;
+    let lastSyncedSignature = '';
+
     function updateSyncBadge(status) {
       const badge = document.getElementById('cloud-sync-badge');
       if (!badge) return;
@@ -2797,15 +2801,91 @@
       }
     }
 
+    function applyRemotePayload(parsed) {
+      if (!parsed || typeof parsed !== 'object') return false;
+      const serialized = JSON.stringify(parsed);
+      if (serialized === lastSyncedSignature) return false;
+      lastSyncedSignature = serialized;
+
+      window.Store.data = {
+        settings: {
+          baseScore: Number(parsed?.settings?.baseScore) || 100,
+          secretaryPass: parsed?.settings?.secretaryPass || '1234',
+          presidiumPass: parsed?.settings?.presidiumPass || '8888',
+          leaveDeductionRules: Array.isArray(parsed?.settings?.leaveDeductionRules)
+            ? parsed.settings.leaveDeductionRules
+            : structuredClone(window.DEFAULT_DATA.settings.leaveDeductionRules),
+          approvers: Array.isArray(parsed?.settings?.approvers)
+            ? parsed.settings.approvers
+            : structuredClone(window.DEFAULT_DATA.settings.approvers),
+          roster: Array.isArray(parsed?.settings?.roster)
+            ? parsed.settings.roster
+            : structuredClone(window.DEFAULT_DATA.settings.roster),
+        },
+        leaveRecords: Array.isArray(parsed?.leaveRecords) ? parsed.leaveRecords : [],
+        absentRecords: Array.isArray(parsed?.absentRecords) ? parsed.absentRecords : [],
+      };
+      window.Store.save(true);
+      window.renderAll();
+      return true;
+    }
+
+    function startSharedRoomSync(roomId) {
+      const safeRoomId = encodeURIComponent(String(roomId || 'pydt-diabolo-shared-room').trim() || 'pydt-diabolo-shared-room');
+      const roomUrl = `${RELAY_ENDPOINT}${safeRoomId}`;
+
+      window.Store.cloudSaveFn = async (data) => {
+        try {
+          updateSyncBadge('syncing');
+          const payloadStr = JSON.stringify(data);
+          const res = await fetch(roomUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: payloadStr,
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          lastSyncedSignature = payloadStr;
+          updateSyncBadge('connected');
+        } catch (err) {
+          console.error('跨设备房间写入失败：', err);
+          updateSyncBadge('offline');
+        }
+      };
+
+      const pullRoomState = async () => {
+        try {
+          const res = await fetch(`${roomUrl}?_=${Date.now()}`, { cache: 'no-store' });
+          if (res.status === 404) {
+            await window.Store.cloudSaveFn(window.Store.data);
+            updateSyncBadge('connected');
+            return;
+          }
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const text = await res.text();
+          if (text) {
+            const parsed = JSON.parse(text);
+            applyRemotePayload(parsed);
+          }
+          updateSyncBadge('connected');
+        } catch (err) {
+          updateSyncBadge('offline');
+        }
+      };
+
+      pullRoomState();
+      if (relayPollTimer) clearInterval(relayPollTimer);
+      relayPollTimer = setInterval(pullRoomState, 2500);
+    }
+
     async function initCloudSync() {
+      const docId = String(window.CLOUD_DOC_ID || 'pydt-diabolo-shared-room').trim() || 'pydt-diabolo-shared-room';
       try {
         if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-          updateSyncBadge('offline');
+          startSharedRoomSync(docId);
           return;
         }
         const rawAppId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
         const appId = String(rawAppId || 'default-app-id').trim() || 'default-app-id';
-        const docId = String(window.CLOUD_DOC_ID || 'pydt-diabolo-shared-room').trim() || 'pydt-diabolo-shared-room';
         const firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
@@ -2820,7 +2900,7 @@
 
         const user = auth.currentUser;
         if (!user) {
-          updateSyncBadge('offline');
+          startSharedRoomSync(docId);
           return;
         }
 
@@ -2840,7 +2920,7 @@
             updateSyncBadge('connected');
           } catch (err) {
             console.error('同步写入失败：', err);
-            updateSyncBadge('offline');
+            startSharedRoomSync(docId);
           }
         };
 
@@ -2849,7 +2929,6 @@
           sharedDocRef,
           (snap) => {
             if (!snap.exists()) {
-              // 首次创建共享房间数据
               window.Store.cloudSaveFn(window.Store.data);
               updateSyncBadge('connected');
               return;
@@ -2863,26 +2942,7 @@
               const parsed = JSON.parse(raw);
               if (parsed && typeof parsed === 'object') {
                 isApplyingRemote = true;
-                window.Store.data = {
-                  settings: {
-                    baseScore: Number(parsed?.settings?.baseScore) || 100,
-                    secretaryPass: parsed?.settings?.secretaryPass || '1234',
-                    presidiumPass: parsed?.settings?.presidiumPass || '8888',
-                    leaveDeductionRules: Array.isArray(parsed?.settings?.leaveDeductionRules)
-                      ? parsed.settings.leaveDeductionRules
-                      : structuredClone(window.DEFAULT_DATA.settings.leaveDeductionRules),
-                    approvers: Array.isArray(parsed?.settings?.approvers)
-                      ? parsed.settings.approvers
-                      : structuredClone(window.DEFAULT_DATA.settings.approvers),
-                    roster: Array.isArray(parsed?.settings?.roster)
-                      ? parsed.settings.roster
-                      : structuredClone(window.DEFAULT_DATA.settings.roster),
-                  },
-                  leaveRecords: Array.isArray(parsed?.leaveRecords) ? parsed.leaveRecords : [],
-                  absentRecords: Array.isArray(parsed?.absentRecords) ? parsed.absentRecords : [],
-                };
-                window.Store.save(true);
-                window.renderAll();
+                applyRemotePayload(parsed);
                 isApplyingRemote = false;
               }
               updateSyncBadge('connected');
@@ -2893,12 +2953,12 @@
           },
           (err) => {
             console.error('实时监听失败：', err);
-            updateSyncBadge('offline');
+            startSharedRoomSync(docId);
           }
         );
       } catch (err) {
         console.error('初始化云端同步失败：', err);
-        updateSyncBadge('offline');
+        startSharedRoomSync(docId);
       }
     }
 
