@@ -27,24 +27,35 @@
   </script>
   <style>
     body {
-      background-color: #eef3f9;
-      background-image:
-        radial-gradient(circle at 12% 8%, rgba(79, 70, 229, 0.13) 0px, transparent 42%),
-        radial-gradient(circle at 88% 12%, rgba(6, 182, 212, 0.13) 0px, transparent 40%),
-        radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.08) 0px, transparent 48%),
-        radial-gradient(rgba(148, 163, 184, 0.24) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
-      background-attachment: fixed;
+      position: relative;
+      background-color: #111318;
       -webkit-tap-highlight-color: transparent;
     }
-    body.admin-bg-mode {
-      background-color: #0b1120;
-      background-image:
-        radial-gradient(circle at 15% 10%, rgba(79, 70, 229, 0.18) 0px, transparent 44%),
-        radial-gradient(circle at 85% 14%, rgba(6, 182, 212, 0.12) 0px, transparent 42%),
-        radial-gradient(rgba(148, 163, 184, 0.09) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 28px 28px;
-      background-attachment: fixed;
+    /* 全屏固定社团 Logo 模糊背景层 */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -24px;
+      z-index: -2;
+      background-image: url('./bg.jpg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      filter: blur(14px) brightness(0.68) saturate(1.1);
+      transform: scale(1.06);
+      pointer-events: none;
+    }
+    /* 柔和深色遮罩层，让中间白色表格更突出 */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: radial-gradient(circle at 50% 35%, rgba(15, 23, 42, 0.35) 0%, rgba(11, 17, 32, 0.72) 100%);
+      pointer-events: none;
+    }
+    body.admin-bg-mode::after {
+      background: radial-gradient(circle at 50% 25%, rgba(11, 17, 32, 0.62) 0%, rgba(2, 6, 23, 0.88) 100%);
     }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -76,13 +87,8 @@
     <header class="bg-white/85 backdrop-blur-xl border-b border-slate-200/80 sticky top-0 z-30 shadow-2xs">
       <div class="max-w-2xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-500 to-cyan-500 flex items-center justify-center text-white shadow-glow shrink-0 ring-1 ring-white/40">
-            <!-- 扯铃徽章图标 -->
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5">
-              <path d="M4 7c3 2 5 4 8 5s5 3 8 5" />
-              <path d="M20 7c-3 2-5 4-8 5s-5 3-8 5" />
-              <circle cx="12" cy="12" r="2.2" fill="currentColor" />
-            </svg>
+          <div class="w-10 h-10 rounded-2xl bg-slate-900 overflow-hidden flex items-center justify-center shadow-glow shrink-0 ring-1 ring-slate-200/80">
+            <img src="./bg.jpg" alt="PY Diabolo Logo" class="w-full h-full object-cover" />
           </div>
           <div class="min-w-0">
             <h1 class="app-title-text font-bold text-slate-900 text-base sm:text-lg truncate tracking-tight leading-tight">扯铃社出缺席系统</h1>
@@ -123,6 +129,24 @@
 
         <!-- 桌面端用户端分页切换 -->
         <div class="hidden sm:flex items-center gap-1 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/70">
+          <button
+            type="button"
+            onclick="switchUserView('apply')"
+            data-user-nav="apply"
+            class="user-nav-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shrink-0"
+          >
+            <i class="fa-solid fa-file-pen text-[11px]"></i>
+            <span>请假申请</span>
+          </button>
+          <button
+            type="button"
+            onclick="switchUserView('score')"
+            data-user-nav="score"
+            class="user-nav-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shrink-0"
+          >
+            <i class="fa-solid fa-star text-[11px]"></i>
+            <span>我的分数</span>
+          </button>
           <button
             type="button"
             onclick="window.CloudSyncBridge?.showDetail?.()"
@@ -459,8 +483,8 @@
     <header class="bg-slate-900/95 backdrop-blur-xl text-white sticky top-0 z-30 shadow-lg border-b border-slate-800/90">
       <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center text-white shrink-0 shadow-md">
-            <i class="fa-solid fa-user-shield text-base"></i>
+          <div class="w-10 h-10 rounded-2xl bg-slate-950 overflow-hidden flex items-center justify-center shrink-0 shadow-md ring-1 ring-slate-700/80">
+            <img src="./bg.jpg" alt="PY Diabolo Logo" class="w-full h-full object-cover" />
           </div>
           <div class="min-w-0">
             <h1 class="app-title-text font-bold text-white text-base sm:text-lg truncate tracking-tight leading-tight">扯铃社出缺席系统</h1>
@@ -1755,24 +1779,32 @@
     }
 
     function switchUserView(view) {
-      UIState.userView = view;
-      if (view !== 'score') {
+      UIState.userView = view === 'score' ? 'score' : 'apply';
+      if (UIState.userView !== 'score') {
         UIState.selectedMemberForDetail = null;
       }
-      document.getElementById('user-view-apply').classList.toggle('hidden', view !== 'apply');
-      document.getElementById('user-view-score').classList.toggle('hidden', view !== 'score');
-      document.getElementById('user-header-subtitle').textContent =
-        view === 'apply' ? '团员请假申请通道' : '出缺席分数与扣分明细';
+      const applyEl = document.getElementById('user-view-apply');
+      const scoreEl = document.getElementById('user-view-score');
+      const subtitleEl = document.getElementById('user-header-subtitle');
+
+      if (applyEl) applyEl.classList.toggle('hidden', UIState.userView !== 'apply');
+      if (scoreEl) scoreEl.classList.toggle('hidden', UIState.userView !== 'score');
+      if (subtitleEl) {
+        subtitleEl.textContent = UIState.userView === 'apply' ? '团员请假申请通道' : '出缺席分数与扣分明细';
+      }
 
       document.querySelectorAll('.user-nav-btn').forEach((btn) => {
-        const active = btn.dataset.userNav === view;
+        const active = btn.dataset.userNav === UIState.userView;
         btn.classList.toggle('bg-indigo-600', active);
         btn.classList.toggle('text-white', active);
         btn.classList.toggle('text-slate-600', !active);
         btn.classList.toggle('hover:bg-slate-200/60', !active);
       });
 
-      if (view === 'score') {
+      if (UIState.userView === 'score') {
+        if (!Store.data) Store.load();
+        populateClassSelects();
+        applySettingsToUI();
         renderUserScoreView();
       }
     }
