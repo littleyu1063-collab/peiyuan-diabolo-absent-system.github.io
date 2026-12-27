@@ -2861,13 +2861,18 @@
 
     // 多节点跨设备键值同步池（按顺序尝试可用节点，自动兜底）
     const RELAY_NODES = [
-      { type: 'kvdb', prefix: 'https://kvdb.io/pydtDiaboloSyncRoom01/' },
-      { type: 'keyvalue', prefix: 'https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/' },
-      { type: 'keyvalue_get', getPrefix: 'https://keyvalue.immanuel.co/api/KeyVal/GetValue/' },
+      { id: 'ntfy', baseUrl: 'https://ntfy.sh' },
+      { id: 'kvdb', prefix: 'https://kvdb.io/pydtDiaboloSyncRoom01/' },
+      { id: 'keyvalue', prefix: 'https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/' },
     ];
     let relayPollTimer = null;
     let lastSyncedSignature = '';
     let activeRelayNodeIndex = 0;
+
+    function getNtfyTopic(roomKey) {
+      const clean = String(roomKey || 'pydt-diabolo-shared-room').replace(/[^a-zA-Z0-9_-]/g, '-');
+      return `pydt-diabolo-room-${clean}`;
+    }
 
     function updateSyncBadge(status) {
       const badge = document.getElementById('cloud-sync-badge');
@@ -2918,7 +2923,17 @@
 
     async function pushToRelayNode(nodeIdx, roomKey, payloadStr) {
       if (nodeIdx === 0) {
-        const res = await fetch(`${RELAY_NODES[0].prefix}${encodeURIComponent(roomKey)}`, {
+        const topic = getNtfyTopic(roomKey);
+        const res = await fetch(`${RELAY_NODES[0].baseUrl}/${encodeURIComponent(topic)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+          body: payloadStr,
+        });
+        if (!res.ok) throw new Error('ntfy POST ' + res.status);
+        return true;
+      }
+      if (nodeIdx === 1) {
+        const res = await fetch(`${RELAY_NODES[1].prefix}${encodeURIComponent(roomKey)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: payloadStr,
@@ -2926,7 +2941,7 @@
         if (!res.ok) throw new Error('KVDB POST ' + res.status);
         return true;
       }
-      if (nodeIdx === 1) {
+      if (nodeIdx === 2) {
         const bucket = 'pydtDiaboloBucket01';
         const url = `https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/${bucket}/${encodeURIComponent(roomKey)}/${encodeURIComponent(payloadStr)}`;
         const res = await fetch(url, { method: 'POST' });
@@ -2938,7 +2953,30 @@
 
     async function pullFromRelayNode(nodeIdx, roomKey) {
       if (nodeIdx === 0) {
-        const res = await fetch(`${RELAY_NODES[0].prefix}${encodeURIComponent(roomKey)}?_=${Date.now()}`, {
+        const topic = getNtfyTopic(roomKey);
+        const res = await fetch(
+          `${RELAY_NODES[0].baseUrl}/${encodeURIComponent(topic)}/json?poll=1&since=all&_=${Date.now()}`,
+          { cache: 'no-store' }
+        );
+        if (!res.ok) throw new Error('ntfy GET ' + res.status);
+        const rawText = await res.text();
+        if (!rawText.trim()) return null;
+        const lines = rawText.trim().split('\n');
+        for (let i = lines.length - 1; i >= 0; i--) {
+          try {
+            const evt = JSON.parse(lines[i]);
+            if (evt && evt.event === 'message' && typeof evt.message === 'string') {
+              const parsedMsg = JSON.parse(evt.message);
+              if (parsedMsg && typeof parsedMsg === 'object') {
+                return parsedMsg;
+              }
+            }
+          } catch (_) {}
+        }
+        return null;
+      }
+      if (nodeIdx === 1) {
+        const res = await fetch(`${RELAY_NODES[1].prefix}${encodeURIComponent(roomKey)}?_=${Date.now()}`, {
           cache: 'no-store',
         });
         if (res.status === 404) return null;
@@ -2946,7 +2984,7 @@
         const text = await res.text();
         return text ? JSON.parse(text) : null;
       }
-      if (nodeIdx === 1) {
+      if (nodeIdx === 2) {
         const bucket = 'pydtDiaboloBucket01';
         const url = `https://keyvalue.immanuel.co/api/KeyVal/GetValue/${bucket}/${encodeURIComponent(roomKey)}?_=${Date.now()}`;
         const res = await fetch(url, { cache: 'no-store' });
@@ -2968,40 +3006,56 @@
       store.cloudSaveFn = async (data) => {
         const payloadStr = JSON.stringify(data);
         updateSyncBadge('syncing');
-        const order = [activeRelayNodeIndex, activeRelayNodeIndex === 0 ? 1 : 0];
+        const nodeCount = RELAY_NODES.length;
+        const order = [
+          activeRelayNodeIndex,
+          ...Array.from({ length: nodeCount }, (_, i) => i).filter((i) => i !== activeRelayNodeIndex),
+        ];
+        let pushedAny = false;
         for (const idx of order) {
           try {
             await pushToRelayNode(idx, roomKey, payloadStr);
             activeRelayNodeIndex = idx;
-            lastSyncedSignature = payloadStr;
-            updateSyncBadge('connected');
-            return;
-          } catch (_) {
-            // 尝试下一个同步节点
-          }
+            pushedAny = true;
+          } catch (_) {}
         }
-        updateSyncBadge('offline');
+        if (pushedAny) {
+          lastSyncedSignature = payloadStr;
+          updateSyncBadge('connected');
+        } else {
+          updateSyncBadge('offline');
+        }
       };
 
       const pullRoomState = async () => {
         const currentStore = ensureStoreReady();
-        const order = [activeRelayNodeIndex, activeRelayNodeIndex === 0 ? 1 : 0];
+        const nodeCount = RELAY_NODES.length;
+        const order = [
+          activeRelayNodeIndex,
+          ...Array.from({ length: nodeCount }, (_, i) => i).filter((i) => i !== activeRelayNodeIndex),
+        ];
         for (const idx of order) {
           try {
             const parsed = await pullFromRelayNode(idx, roomKey);
-            activeRelayNodeIndex = idx;
             if (parsed && typeof parsed === 'object') {
+              activeRelayNodeIndex = idx;
               applyRemotePayload(parsed);
-            } else if (parsed === null && idx === 0 && !lastSyncedSignature && typeof currentStore.cloudSaveFn === 'function') {
-              await currentStore.cloudSaveFn(currentStore.data);
+              updateSyncBadge('connected');
+              return;
             }
-            updateSyncBadge('connected');
-            return;
-          } catch (_) {
-            // 尝试下一个同步节点
-          }
+          } catch (_) {}
         }
-        updateSyncBadge('offline');
+
+        // 若各通道暂未返回远端数据，尝试推送一次本地现有状态并保持在线同步
+        try {
+          if (!lastSyncedSignature && typeof currentStore.cloudSaveFn === 'function') {
+            await currentStore.cloudSaveFn(currentStore.data);
+          } else {
+            updateSyncBadge('connected');
+          }
+        } catch (_) {
+          updateSyncBadge('offline');
+        }
       };
 
       pullRoomState();
