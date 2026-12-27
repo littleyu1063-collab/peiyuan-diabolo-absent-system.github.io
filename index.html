@@ -958,8 +958,11 @@
       lastDetail: '尚未尝试连接云端数据库',
 
       showDetail() {
+        const list = window.Store?.data?.leaveRecords || [];
+        const preview = list.slice(0, 3).map((r) => `${r.name || '未知'}(${r.date || ''})`).join('、');
+        const detailToShow = `${this.lastDetail}｜当前本地/已合并请假：${list.length} 条${preview ? '（' + preview + '）' : ''}`;
         if (typeof window.showToast === 'function') {
-          window.showToast(this.lastDetail, this.ready ? 'success' : 'error');
+          window.showToast(detailToShow, this.ready ? 'success' : 'error');
         }
       },
 
@@ -1040,7 +1043,8 @@
             });
           }
         } catch (err) {
-          console.warn('拉取独立记录集合失败：', err);
+          const code = err?.code || 'fetch-error';
+          this.setBadgeStatus('error', `读取异常(${code})`, `读取集合失败 [${code}]：${err?.message || String(err)}`);
         }
       },
 
@@ -1061,7 +1065,6 @@
           this.leavesColRef = collection(this.db, 'artifacts', this.appId, 'leave_entries');
           this.absentsColRef = collection(this.db, 'artifacts', this.appId, 'absent_entries');
 
-          // 先建立实时监听并标记就绪，避免初始化慢时错过写入
           this.ready = true;
           this.subscribe();
 
@@ -1115,7 +1118,7 @@
             window.showToast(`已同步 ${list.length} 条请假${namesPreview ? '：' + namesPreview : ''}`);
           }
         } catch (err) {
-          this.setBadgeStatus('error', '拉取失败', err?.message || String(err));
+          this.setBadgeStatus('error', '拉取失败', `拉取失败 [${err?.code || 'error'}]：${err?.message || String(err)}`);
           if (typeof window.showToast === 'function') {
             window.showToast('拉取云端数据失败，请检查网络或 Rules', 'error');
           }
@@ -1226,10 +1229,16 @@
             record: isDeleted ? null : record,
             updatedAt: Date.now()
           });
+          if (!isDeleted && record) {
+            this.remoteLeavesMap.set(String(record.id), record);
+          } else if (isDeleted) {
+            this.remoteLeavesMap.set(String(record.id), null);
+          }
           const nowStr = new Date().toTimeString().slice(0, 8);
           this.setBadgeStatus('connected', '云端已同步', `最新请假已上云（${nowStr} · ${record.name || ''}）`);
         } catch (err) {
-          console.warn('单条请假同步失败，回退整包同步：', err);
+          const errCode = err?.code || 'sync-leave-error';
+          this.setBadgeStatus('error', `上云失败(${errCode})`, `请假上云失败 [${errCode}]：${err?.message || String(err)}`);
           if (window.Store?.data) await this.pushState(window.Store.data);
         }
       },
@@ -1244,8 +1253,14 @@
             record: isDeleted ? null : record,
             updatedAt: Date.now()
           });
+          if (!isDeleted && record) {
+            this.remoteAbsentsMap.set(String(record.id), record);
+          } else if (isDeleted) {
+            this.remoteAbsentsMap.set(String(record.id), null);
+          }
         } catch (err) {
-          console.warn('单条缺席同步失败，回退整包同步：', err);
+          const errCode = err?.code || 'sync-absent-error';
+          this.setBadgeStatus('error', `缺席上云失败(${errCode})`, `缺席上云失败 [${errCode}]：${err?.message || String(err)}`);
           if (window.Store?.data) await this.pushState(window.Store.data);
         }
       },
@@ -1268,7 +1283,7 @@
           (error) => {
             this.ready = false;
             const errCode = error?.code || 'listen-error';
-            this.setBadgeStatus('error', `同步中断(${errCode})`);
+            this.setBadgeStatus('error', `同步中断(${errCode})`, `状态监听中断 [${errCode}]：${error?.message || String(error)}`);
           }
         );
 
@@ -1297,7 +1312,10 @@
                 }
               }
             },
-            () => {}
+            (error) => {
+              const errCode = error?.code || 'leaves-listen-error';
+              this.setBadgeStatus('error', `监听异常(${errCode})`, `请假集合监听失败 [${errCode}]：${error?.message || String(error)}`);
+            }
           );
         }
 
@@ -1326,7 +1344,10 @@
                 }
               }
             },
-            () => {}
+            (error) => {
+              const errCode = error?.code || 'absents-listen-error';
+              this.setBadgeStatus('error', `监听异常(${errCode})`, `缺席集合监听失败 [${errCode}]：${error?.message || String(error)}`);
+            }
           );
         }
       },
@@ -1355,7 +1376,7 @@
           const errCode = err?.code || 'write-error';
           if (errCode === 'permission-denied') {
             this.ready = false;
-            this.setBadgeStatus('error', '写入权限受限');
+            this.setBadgeStatus('error', '写入权限受限', `写入权限被拒绝 [${errCode}]：${err?.message || String(err)}`);
           } else {
             this.setBadgeStatus('error', `写入失败(${errCode})`, `${errCode}：${err?.message || String(err)}`);
           }
