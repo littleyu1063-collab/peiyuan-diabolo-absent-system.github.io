@@ -58,6 +58,9 @@
       }
       Store.data.settings.exemptionButtonEnabled = Boolean(enabled);
       Store.save();
+      if (window.CloudSyncBridge?.syncFullState) {
+        window.CloudSyncBridge.syncFullState();
+      }
       renderAdminReviewList();
       showToast(Store.data.settings.exemptionButtonEnabled ? '已打开审核区「免扣分」按钮' : '已关闭审核区「免扣分」按钮');
     }
@@ -73,6 +76,22 @@
       }).length;
     }
 
+    // 获取该团员该假期按时间顺序的有效记录列表（排除已驳回）
+    function getOrderedActiveLeavesForMemberType(memberName, leaveType) {
+      if (!memberName || !leaveType) return [];
+      const allLeaves = Array.isArray(Store.data?.leaveRecords) ? Store.data.leaveRecords : [];
+      return allLeaves
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => item && item.name === memberName && item.type === leaveType && item.status !== 'rejected')
+        .sort((a, b) => {
+          const tA = Date.parse(a.item.submittedAt || '') || 0;
+          const tB = Date.parse(b.item.submittedAt || '') || 0;
+          if (tA !== tB) return tA - tB;
+          return a.idx - b.idx;
+        })
+        .map(({ item }) => item);
+    }
+
     function getUsedExemptionCountForMemberType(memberName, leaveType) {
       if (!memberName || !leaveType) return 0;
       const allLeaves = Store.data?.leaveRecords || [];
@@ -80,6 +99,161 @@
         if (!item || item.name !== memberName || item.type !== leaveType) return false;
         return item.status !== 'rejected' && Boolean(item.exempted);
       }).length;
+    }
+
+    // 判断某条记录的「免扣分」按钮是否可点击：
+    // 1) 若该记录本身已勾选免扣分，允许再次点击取消免扣分；
+    // 2) 若设置了该假期的免扣分限额 limit，则按时间顺序前 limit 条可用，第 limit 条及以后默认不可点（变灰）；
+    //    若删除了前面或同类的免扣分记录，总免扣分使用数减少，后续记录就会恢复可点击。
+    function getExemptionEligibility(record) {
+      const quotaRule = getLeaveQuotaRules().find((q) => q.label === record.type);
+      const hasLimit = Boolean(quotaRule && Number(quotaRule.limit) > 0);
+      const limitNum = hasLimit ? Number(quotaRule.limit) : Infinity;
+      const usedExemptions = getUsedExemptionCountForMemberType(record.name, record.type);
+      const isThisExempted = Boolean(record.exempted);
+
+      const ordered = getOrderedActiveLeavesForMemberType(record.name, record.type);
+      const orderPos = ordered.findIndex((item) => item.id === record.id);
+      const withinQuotaOrder = !hasLimit || (orderPos >= 0 && orderPos < limitNum);
+
+      const remaining = hasLimit ? Math.max(0, limitNum - usedExemptions) : Infinity;
+      const canClick = isThisExempted || (withinQuotaOrder && (!hasLimit || remaining > 0));
+
+      return {
+        canClick,
+        withinQuotaOrder,
+        isThisExempted,
+        usedExemptions,
+        limit: hasLimit ? limitNum : null,
+        remaining
+      };
+    }
+
+    function applyExemptionToRecord(recordId) {
+      if (!isExemptionButtonEnabled()) {
+        return showToast('主席团已关闭「免扣分」按钮', 'error');
+      }
+      const idx = (Store.data.leaveRecords || []).findIndex((r) => r.id === recordId);
+      if (idx < 0) return;
+      const rec = Store.data.leaveRecords[idx];
+      const elig = getExemptionEligibility(rec);
+
+      if (!elig.canClick) {
+        return showToast(`「${rec.name}」的「${rec.type}」已达免扣分限额（${elig.limit}次），删除对应记录可释放名额`, 'error');
+      }
+
+      const nextExempted = !Boolean(rec.exempted);
+      const updated = {
+        ...rec,
+        exempted: nextExempted,
+        deduction: nextExempted ? 0 : getDefaultDeductionForType(rec.type)
+      };
+      Store.data.leaveRecords[idx] = updated;
+      Store.save();
+      if (window.CloudSyncBridge?.syncSingleLeave) {
+        window.CloudSyncBridge.syncSingleLeave(updated, false);
+      }
+      renderAdminReviewList();
+      renderAdminScoreTable();
+      showToast(nextExempted ? `已为 ${rec.name} 设为「免扣分」（0 分）` : `已取消 ${rec.name} 的免扣分标记`);
+    }
+
+    function getExceededQuotaInfo(record) {
+      if (!record || !record.name || !record.type) return null;
+      const quotaRule = getLeaveQuotaRules().find((q) => q.label === record.type);
+      if (!quotaRule) return null;
+      const limit = Number(quotaRule.limit);
+      if (!Number.isFinite(limit) || limit <= 0) return null;
+      const usedCount = getRecordLeaveCountForMemberType(record);
+      if (usedCount > limit) {
+        return {
+          limit,
+          usedCount,
+          color: quotaRule.color || '#dc2626'
+        };
+      }
+      return null;
+    }
+
+    function renderLeaveQuotaRulesList() {
+      const container = document.getElementById('leave-quota-rules-list');
+      if (!container) return;
+      const rules = getLeaveQuotaRules();
+      const canEdit = isPresidium();
+
+      if (rules.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400">暂无假期免扣分限额设置，请在下方添加。</p>`;
+        return;
+      }
+
+      container.innerHTML = rules.map((q) => {
+        const colorHex = q.color || '#dc2626';
+        return `
+          <div class="flex items-center justify-between gap-2 bg-white border border-rose-100 rounded-xl px-3 py-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-bold text-slate-800">${escapeHTML(q.label)}</span>
+              <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">限额 ${escapeHTML(String(q.limit))} 次</span>
+              <span class="inline-flex items-center gap-1.5 font-semibold" style="color: ${escapeHTML(colorHex)};">
+                <span class="w-2.5 h-2.5 rounded-full inline-block" style="background-color: ${escapeHTML(colorHex)};"></span>
+                超限颜色（${escapeHTML(getQuotaColorName(colorHex))}）
+              </span>
+            </div>
+            ${canEdit ? `
+              <button
+                type="button"
+                onclick="deleteLeaveQuotaRule('${escapeHTML(q.id)}')"
+                class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold transition"
+              >
+                删除
+              </button>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addLeaveQuotaRule() {
+      if (!isPresidium()) return showToast('仅主席团可添加假期免扣分限额', 'error');
+      const labelEl = document.getElementById('new-quota-label');
+      const limitEl = document.getElementById('new-quota-limit');
+      const colorEl = document.getElementById('new-quota-color');
+
+      const label = (labelEl?.value || '').trim();
+      const limit = parseInt(limitEl?.value, 10);
+      const color = (colorEl?.value || '#dc2626').trim() || '#dc2626';
+
+      if (!label) return showToast('请填写假期名称（例如：病假）', 'error');
+      if (!Number.isFinite(limit) || limit < 1) return showToast('免扣分限额次数至少为 1 次', 'error');
+
+      const current = getLeaveQuotaRules();
+      const existingIdx = current.findIndex((item) => item.label === label);
+      const nextRule = {
+        id: existingIdx >= 0 ? current[existingIdx].id : `quota-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        label,
+        limit,
+        color
+      };
+
+      const nextList = existingIdx >= 0
+        ? current.map((item, idx) => (idx === existingIdx ? nextRule : item))
+        : [...current, nextRule];
+
+      Store.data.settings.leaveQuotaRules = nextList;
+      Store.save();
+      if (labelEl) labelEl.value = '';
+      if (limitEl) limitEl.value = '3';
+      renderLeaveQuotaRulesList();
+      renderAdminReviewList();
+      showToast(`已保存「${label}」免扣分限额：${limit} 次`);
+    }
+
+    function deleteLeaveQuotaRule(ruleId) {
+      if (!isPresidium()) return showToast('仅主席团可删除假期免扣分限额', 'error');
+      Store.data.settings.leaveQuotaRules = getLeaveQuotaRules().filter((item) => item.id !== ruleId);
+      Store.save();
+      renderLeaveQuotaRulesList();
+      renderAdminReviewList();
+      showToast('已删除该假期免扣分限额');
     }
 
     function getExemptionEligibility(record) {
@@ -215,19 +389,28 @@
       const exCheckbox = document.getElementById('setting-exemption-enabled');
       if (exCheckbox) exCheckbox.checked = isExemptionButtonEnabled();
       setVal('setting-approval-p1', p.presidium1);
-<!-- ... existing code ... -->
-    function saveAdminSettings() {
-      if (!isPresidium()) return showToast('仅主席团可保存系统设置', 'error');
-      const clubName = (document.getElementById('setting-club-name')?.value || '').trim() || '扯铃社出缺席系统';
-      const announcement = (document.getElementById('setting-announcement')?.value || '').trim();
-      const baseScore = parseFloat(document.getElementById('setting-base-score')?.value) || 100;
-      const exemptionButtonEnabled = Boolean(document.getElementById('setting-exemption-enabled')?.checked);
+      setVal('setting-approval-p2', p.presidium2);
+      setVal('setting-approval-s1', p.secretary1);
+      setVal('setting-approval-s2', p.secretary2);
+      setVal('setting-admin-pass', s.adminPassword);
+      setVal('setting-presidium-pass', s.presidiumPassword);
+      renderAdminDeductionRulesList();
+      renderLeaveQuotaRulesList();
+    }
 
-      Store.data.settings = {
-        ...Store.data.settings,
-        clubName,
-        announcement,
-        baseScore,
-        exemptionButtonEnabled,
-        approvalPasswords: {
-<!-- ... existing code ... -->
+    Object.assign(window, {
+      getLeaveQuotaRules,
+      isExemptionButtonEnabled,
+      toggleExemptionButtonEnabled,
+      getQuotaColorName,
+      getRecordLeaveCountForMemberType,
+      getOrderedActiveLeavesForMemberType,
+      getUsedExemptionCountForMemberType,
+      getExemptionEligibility,
+      applyExemptionToRecord,
+      getExceededQuotaInfo,
+      renderLeaveQuotaRulesList,
+      addLeaveQuotaRule,
+      deleteLeaveQuotaRule,
+      renderAdminSettingsForm
+    });
