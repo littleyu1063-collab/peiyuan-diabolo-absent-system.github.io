@@ -94,6 +94,15 @@
         <div class="flex sm:hidden items-center gap-1.5 shrink-0">
           <button
             type="button"
+            onclick="window.CloudSyncBridge?.showDetail?.()"
+            class="cloud-sync-badge inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/80"
+            title="点击查看云端连接详情"
+          >
+            <i class="cloud-sync-icon fa-solid fa-hard-drive text-[10px] text-amber-600"></i>
+            <span class="cloud-sync-text">连接中</span>
+          </button>
+          <button
+            type="button"
             onclick="window.CloudSyncBridge?.pullNow?.()"
             class="w-8 h-8 rounded-xl text-white bg-teal-600 hover:bg-teal-700 border border-teal-700/80 shadow-xs transition flex items-center justify-center"
             title="立即从云端拉取最新数据"
@@ -116,20 +125,19 @@
         <div class="hidden sm:flex items-center gap-1 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/70">
           <button
             type="button"
-            id="cloud-sync-badge"
             onclick="window.CloudSyncBridge?.showDetail?.()"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/80 cursor-pointer shrink-0"
+            class="cloud-sync-badge inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/80 cursor-pointer shrink-0"
             title="点击查看云端连接详情"
           >
-            <i id="cloud-sync-icon" class="fa-solid fa-hard-drive text-[10px] text-amber-600"></i>
-            <span id="cloud-sync-text">连接中...</span>
+            <i class="cloud-sync-icon fa-solid fa-hard-drive text-[10px] text-amber-600"></i>
+            <span class="cloud-sync-text">连接中...</span>
           </button>
           <button
             type="button"
             onclick="window.location.reload()"
             class="w-7 h-7 rounded-xl text-slate-500 hover:text-indigo-700 bg-slate-50/80 hover:bg-indigo-50/90 border border-slate-200/70 transition flex items-center justify-center shrink-0"
-            title="强制刷新整个预览页面"
-            aria-label="强制刷新整个预览页面"
+            title="强制刷新整个页面"
+            aria-label="强制刷新整个页面"
           >
             <i class="fa-solid fa-rotate text-[11px]"></i>
           </button>
@@ -918,9 +926,8 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, getDocs, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // 如果部署在 GitHub Pages 等外部空间，请把你的 Firebase 项目配置填在这里（留空则仅使用本地存储）
     const MANUAL_FIREBASE_CONFIG = {
       apiKey: "AIzaSyBw_Vgm0fAASUR5TJlesQUn17mlMhDFb1w",
       authDomain: "pydt-attendance.firebaseapp.com",
@@ -931,7 +938,6 @@
       measurementId: "G-ZQ9M2S7F9F"
     };
 
-    // 固定统一共享房间 ID，确保平板、电脑与 22 台手机连到同一份社团数据
     const SHARED_ROOM_ID = 'pydt-diabolo-shared-room';
 
     const CloudSyncBridge = {
@@ -959,22 +965,33 @@
 
       setBadgeStatus(mode, label, detail = '') {
         if (detail) this.lastDetail = detail;
-        const badge = document.getElementById('cloud-sync-badge');
-        const icon = document.getElementById('cloud-sync-icon');
-        const text = document.getElementById('cloud-sync-text');
-        if (!badge || !icon || !text) return;
+        const badges = document.querySelectorAll('.cloud-sync-badge');
+        const icons = document.querySelectorAll('.cloud-sync-icon');
+        const texts = document.querySelectorAll('.cloud-sync-text');
+        if (!badges.length) return;
 
-        text.textContent = label;
-        if (mode === 'connected') {
-          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-teal-50 text-teal-700 border border-teal-200/80 cursor-pointer';
-          icon.className = 'fa-solid fa-cloud-check text-[10px] text-teal-600';
-        } else if (mode === 'error') {
-          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200/80 cursor-pointer';
-          icon.className = 'fa-solid fa-triangle-exclamation text-[10px] text-rose-600';
-        } else {
-          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/80 cursor-pointer';
-          icon.className = 'fa-solid fa-hard-drive text-[10px] text-amber-600';
-        }
+        texts.forEach((el) => { el.textContent = label; });
+        badges.forEach((badge) => {
+          if (mode === 'connected') {
+            badge.className = badge.className.replace(/bg-\S+|text-\S+|border-\S+/g, '').trim() +
+              ' bg-teal-50 text-teal-700 border border-teal-200/80';
+          } else if (mode === 'error') {
+            badge.className = badge.className.replace(/bg-\S+|text-\S+|border-\S+/g, '').trim() +
+              ' bg-rose-50 text-rose-700 border border-rose-200/80';
+          } else {
+            badge.className = badge.className.replace(/bg-\S+|text-\S+|border-\S+/g, '').trim() +
+              ' bg-amber-50 text-amber-700 border border-amber-200/80';
+          }
+        });
+        icons.forEach((icon) => {
+          icon.className = 'cloud-sync-icon text-[10px] ' + (
+            mode === 'connected'
+              ? 'fa-solid fa-cloud-check text-teal-600'
+              : mode === 'error'
+                ? 'fa-solid fa-triangle-exclamation text-rose-600'
+                : 'fa-solid fa-hard-drive text-amber-600'
+          );
+        });
       },
 
       getConfig() {
@@ -993,11 +1010,44 @@
         return null;
       },
 
+      async fetchCollectionsSnapshot() {
+        if (!this.ready) return;
+        try {
+          if (this.leavesColRef) {
+            const leaveSnap = await getDocs(this.leavesColRef);
+            leaveSnap.forEach((d) => {
+              const docData = d.data() || {};
+              const id = docData.id || d.id;
+              if (!id) return;
+              if (docData.deleted || !docData.record) {
+                this.remoteLeavesMap.set(id, null);
+              } else {
+                this.remoteLeavesMap.set(id, docData.record);
+              }
+            });
+          }
+          if (this.absentsColRef) {
+            const absentSnap = await getDocs(this.absentsColRef);
+            absentSnap.forEach((d) => {
+              const docData = d.data() || {};
+              const id = docData.id || d.id;
+              if (!id) return;
+              if (docData.deleted || !docData.record) {
+                this.remoteAbsentsMap.set(id, null);
+              } else {
+                this.remoteAbsentsMap.set(id, docData.record);
+              }
+            });
+          }
+        } catch (err) {
+          console.warn('拉取独立记录集合失败：', err);
+        }
+      },
+
       async init() {
         const firebaseConfig = this.getConfig();
         if (!firebaseConfig || !firebaseConfig.apiKey) {
           this.setBadgeStatus('local', '本地模式', '未配置 Firebase 项目参数，使用本地存储');
-          console.info('未检测到云端数据库配置，当前使用本地存储模式');
           return;
         }
 
@@ -1007,23 +1057,26 @@
           this.db = getFirestore(app);
           this.user = { uid: 'public-client' };
 
-          // 偶数段主文档路径（4 段）：artifacts / pydt-diabolo-shared-room / public_data / club_state
           this.docRef = doc(this.db, 'artifacts', this.appId, 'public_data', 'club_state');
-          // 偶数段单条记录集合路径（4 段）：每张请假表/缺席记录独立成档，22 台手机并发写入互不覆盖
           this.leavesColRef = collection(this.db, 'artifacts', this.appId, 'leave_entries');
           this.absentsColRef = collection(this.db, 'artifacts', this.appId, 'absent_entries');
 
           const snap = await getDoc(this.docRef);
           this.ready = true;
           this.setBadgeStatus('connected', '云端已同步', `共享房间已连接（项目：${firebaseConfig.projectId}）`);
+
           if (snap.exists() && snap.data()?.payload) {
             this.applyRemotePayload(snap.data().payload);
-          } else if (window.Store?.data) {
+          }
+
+          await this.fetchCollectionsSnapshot();
+          this.rebuildCombinedRecords();
+
+          if (!snap.exists() && window.Store?.data) {
             await this.pushState(window.Store.data);
           }
 
           this.subscribe();
-          await this.pullNow();
         } catch (err) {
           this.ready = false;
           const errCode = err?.code || 'unknown';
@@ -1041,20 +1094,19 @@
       },
 
       async pullNow() {
-        if (!this.docRef || !this.user) {
-          this.init();
+        if (!this.docRef || !this.user || !this.ready) {
+          await this.init();
           return;
         }
         try {
           const snap = await getDoc(this.docRef);
-          this.ready = true;
           this.setBadgeStatus('connected', '云端已同步', '已手动拉取最新云端数据');
           if (snap.exists() && snap.data()?.payload) {
             this.applyRemotePayload(snap.data().payload);
           }
-          if (typeof window.Store?.data !== 'undefined') {
-            this.rebuildCombinedRecords();
-          }
+          await this.fetchCollectionsSnapshot();
+          this.rebuildCombinedRecords();
+
           const list = window.Store?.data?.leaveRecords || [];
           const namesPreview = list.slice(0, 5).map((r) => `${r.name || '未知'}(${r.date || ''})`).join('、');
           this.lastDetail = `共享房间 ${this.appId} 共 ${list.length} 条请假：${namesPreview || '无'}`;
@@ -1357,7 +1409,6 @@
           { id: 'm4', name: '黄子豪', studentId: '2026004', className: '高一信' },
           { id: 'm5', name: '张雅琪', studentId: '2026005', className: '高二义' }
         ],
-        // 请假申请记录
         leaveRecords: [
           {
             id: 'lv-demo-1',
@@ -1375,7 +1426,6 @@
             deduction: 2
           }
         ],
-        // 无故缺席记录
         absentRecords: [
           {
             id: 'ab-demo-1',
@@ -1390,7 +1440,6 @@
       };
     }
 
-    // 状态管理与持久化
     const Store = {
       data: null,
       load() {
@@ -1407,7 +1456,6 @@
                 ...((parsed.settings && parsed.settings.approvalPasswords) || {})
               }
             };
-            // 兼容旧版本单一 adminPassword 或单一 approvalPassword 字段
             if (!parsed.settings?.clerkPassword && parsed.settings?.adminPassword) {
               mergedSettings.clerkPassword = parsed.settings.adminPassword;
             }
@@ -1442,15 +1490,14 @@
       }
     };
 
-    // 运行时 UI 状态
     const UIState = {
-      adminRole: null, // null | 'clerk' | 'presidium'
-      userView: 'apply', // 'apply' | 'score'
+      adminRole: null,
+      userView: 'apply',
       selectedMemberForDetail: null,
       userProofs: [],
-      adminTab: 'review', // 'review' | 'absent' | 'roster' | 'scores' | 'settings'
+      adminTab: 'review',
       reviewFilter: 'all',
-      pendingAuthAction: null, // { mode: 'leave' | 'absent', leaveId?: string, deduction?: number, absentDraft?: object }
+      pendingAuthAction: null,
       wrongAttemptsInCycle: 0,
       lockEscalationCount: 0,
       lockUntil: 0,
@@ -1506,9 +1553,6 @@
       }, 2600);
     }
 
-    // =========================================================
-    // 姓名首字 / 关键字筛选下拉组件（同时服务用户端与无故缺席登记）
-    // =========================================================
     const NamePicker = {
       getListEl(scope) {
         return document.getElementById(scope === 'user' ? 'user-name-list' : 'absent-name-list');
@@ -1556,7 +1600,6 @@
         const members = Store.data.members || [];
         const kw = keyword.toLowerCase();
 
-        // 优先匹配首字，其次包含关键字
         const matched = members.filter((m) => {
           if (!kw) return true;
           const name = (m.name || '').toLowerCase();
@@ -1564,7 +1607,7 @@
         });
 
         if (matched.length === 0) {
-          listEl.innerHTML = `<div class="px-3.5 py-3 text-xs text-slate-400">未找到匹配团员，可在管理端“系统设置”添加</div>`;
+          listEl.innerHTML = `<div class="px-3.5 py-3 text-xs text-slate-400">未找到匹配团员，可在管理端“名单管理”添加</div>`;
           return;
         }
 
@@ -1601,15 +1644,11 @@
       }
     };
 
-    // 点击外部关闭下拉菜单
     document.addEventListener('click', (e) => {
       if (!e.target.closest('#user-name-picker')) NamePicker.close('user');
       if (!e.target.closest('#absent-name-picker')) NamePicker.close('absent');
     });
 
-    // =========================================================
-    // 班级、请假类型与设置同步渲染
-    // =========================================================
     function populateClassSelects() {
       const classHtml = CLASS_OPTIONS.map((c) => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
       const userClassEl = document.getElementById('user-class');
@@ -1655,9 +1694,6 @@
       }
     }
 
-    // =========================================================
-    // 用户端：视图切换、请假证明上传与提交
-    // =========================================================
     function switchUserView(view) {
       UIState.userView = view;
       if (view !== 'score') {
@@ -1859,7 +1895,6 @@
       if (!LEAVE_TYPES.includes(type)) return showUserError('请选择请假理由（病假/事假/特假/公假）。');
       if (UIState.userProofs.length === 0) return showUserError('必须附上至少 1 张请假证明单才能提交！');
 
-      // 若名单中尚无该团员，自动补充入名单方便后续统计
       const exists = Store.data.members.some((m) => m.name === nameInput);
       if (!exists) {
         Store.data.members.push({
@@ -1891,7 +1926,6 @@
         window.CloudSyncBridge.syncSingleLeave(newLeaveRecord, false);
       }
 
-      // 重置表单
       document.getElementById('user-name-search').value = '';
       document.getElementById('user-name-value').value = '';
       document.getElementById('user-name-tip')?.classList.add('hidden');
@@ -1904,9 +1938,6 @@
       showToast('请假申请已提交，等待管理层审核');
     });
 
-    // =========================================================
-    // 成绩计算与用户端「我的分数」+「扣分与缺席明细页」
-    // =========================================================
     function computeMemberSummaries() {
       const baseScore = Number(Store.data.settings.baseScore) || 100;
       const map = new Map();
@@ -1934,7 +1965,6 @@
         ensureMember(m.name, m.studentId, m.className);
       });
 
-      // 已批准或已驳回的请假记录计入统计（待审核暂不计扣分，除非已设置）
       (Store.data.leaveRecords || []).forEach((lv) => {
         const entry = ensureMember(lv.name, lv.studentId, lv.className);
         entry.leaveCount += 1;
@@ -1950,7 +1980,6 @@
         }
       });
 
-      // 无故缺席记录
       (Store.data.absentRecords || []).forEach((ab) => {
         const entry = ensureMember(ab.name, ab.studentId, ab.className);
         entry.absentCount += 1;
@@ -2096,7 +2125,6 @@
       emptyEl.classList.add('hidden');
       recordsEl.innerHTML = summary.items.map((item) => {
         if (item.kind === 'absent') {
-          // 无故缺席：整行红色，显示缺席日期、扣分分数、红色「无故缺席」字眼
           return `
             <div class="w-full px-4 py-3.5 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3">
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
@@ -2109,7 +2137,6 @@
           `;
         }
 
-        // 请假扣分：点击日期行弹出当天填写的请假申请表
         const lvId = item.leaveRecord.id;
         return `
           <button
@@ -2202,9 +2229,6 @@
       document.getElementById('image-preview-modal').classList.add('hidden');
     }
 
-    // =========================================================
-    // 管理层门禁、输错锁定与后台功能
-    // =========================================================
     function togglePasswordVisibility(inputId, iconId) {
       const input = document.getElementById(inputId);
       const icon = document.getElementById(iconId);
@@ -2310,7 +2334,6 @@
         showToast('已以「文书」身份进入管理层工作台');
       } else {
         UIState.wrongAttemptsInCycle += 1;
-        // 连续输错超过 3 次（第 4 次起）触发锁定：60s * 2^n
         if (UIState.wrongAttemptsInCycle > 3) {
           const durationMs = 60 * 1000 * Math.pow(2, UIState.lockEscalationCount);
           UIState.lockEscalationCount += 1;
@@ -2672,7 +2695,6 @@
       showToast('已删除请假记录');
     }
 
-    // 无故缺席登记（需经批准人姓名 + 审批密码确认）
     document.getElementById('absent-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const name = document.getElementById('absent-name-search').value.trim();
@@ -2740,7 +2762,6 @@
       showToast('已删除无故缺席记录');
     }
 
-    // 评分统计与 CSV 导出
     function renderAdminScoreTable() {
       const tbody = document.getElementById('admin-score-tbody');
       const summaries = computeMemberSummaries();
@@ -2786,7 +2807,6 @@
       showToast('已导出评分统计 CSV');
     }
 
-    // 系统设置（仅主席团可用）与名单管理（文书与主席团皆可用）
     function renderAdminSettingsForm() {
       if (!isPresidium()) {
         showToast('系统设置仅限主席团更改', 'error');
@@ -2926,9 +2946,6 @@
       showToast('已移除团员');
     }
 
-    // =========================================================
-    // 初始化入口
-    // =========================================================
     window.addEventListener('DOMContentLoaded', () => {
       Store.load();
       populateClassSelects();
