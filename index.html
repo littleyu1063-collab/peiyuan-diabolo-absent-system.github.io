@@ -1043,136 +1043,39 @@
 
   <script>
     // =========================================================================
-    // 1. 常量与初始数据定义
+    // 0. 全局状态、班级名册与基础工具函数
     // =========================================================================
     const ALLOWED_CLASSES = [
-      '初一忠', '初一孝',
-      '初二忠', '初二孝',
-      '初三忠', '初三孝',
-      '高一信', '高一义', '高一和',
-      '高二信', '高二义', '高二和',
+      '初一忠', '初一孝', '初二忠', '初二孝', '初三忠', '初三孝',
+      '高一信', '高一义', '高一和', '高二信', '高二义', '高二和',
       '高三信', '高三义', '高三和',
     ];
-
-    const STORAGE_KEY = 'pydt_diabolo_attendance_system_v2';
-    const CLOUD_DOC_ID = 'pydt-diabolo-shared-room';
 
     const DEFAULT_DATA = {
       settings: {
         baseScore: 100,
         secretaryPass: '1234',
         presidiumPass: '8888',
-        // 某某假期扣多少分规则
         leaveDeductionRules: [
-          { id: 'rule-1', type: '病假', points: 0 },
-          { id: 'rule-2', type: '事假', points: 2 },
-          { id: 'rule-3', type: '公假', points: 0 },
-          { id: 'rule-4', type: '补习/校内活动假', points: 1 },
-          { id: 'rule-5', type: '其他假别', points: 2 },
+          { id: 'rule-sick', type: '病假', points: 0 },
+          { id: 'rule-personal', type: '事假', points: 2 },
+          { id: 'rule-official', type: '公假', points: 0 },
+          { id: 'rule-tutor', type: '补习/校内活动假', points: 1 },
+          { id: 'rule-other', type: '其他假别', points: 2 },
         ],
-        // 独立审批人列表：每位文书或主席团成员有独立姓名、身份与独立审批密码
         approvers: [
-          { id: 'app-1', name: '林文书', role: '文书组', pin: '1111' },
-          { id: 'app-2', name: '周文书', role: '文书组', pin: '2222' },
-          { id: 'app-3', name: '张主席', role: '主席团', pin: '9999' },
+          { id: 'app-sec-1', name: '文书组长', role: '文书组', pin: '1111' },
+          { id: 'app-pre-1', name: '社长', role: '主席团', pin: '9999' },
         ],
         roster: [
-          { id: 'm-1', name: '陈明轩', className: '高一信', studentId: '20260101' },
-          { id: 'm-2', name: '陈语彤', className: '初二忠', studentId: '20260205' },
-          { id: 'm-3', name: '林子豪', className: '高二义', studentId: '20250412' },
-          { id: 'm-4', name: '黄思颖', className: '初三孝', studentId: '20240319' },
-          { id: 'm-5', name: '我', className: '高一信', studentId: '20260199' },
+          { id: 'm-1', name: '陈明轩', className: '高二信', studentId: '20260201' },
+          { id: 'm-2', name: '林子晴', className: '高二义', studentId: '20260202' },
+          { id: 'm-3', name: '黄宇航', className: '初一忠', studentId: '20260103' },
         ],
       },
-      leaveRecords: [
-        {
-          id: 'lv-demo-1',
-          name: '陈明轩',
-          className: '高一信',
-          studentId: '20260101',
-          date: '2026-12-20',
-          type: '病假',
-          reason: '发烧看医生，需在家休息一天',
-          status: 'approved', // 'pending' | 'approved'
-          approvedBy: '林文书',
-          deductedPoints: 0,
-          submittedAt: '2026-12-19 20:15',
-          proofs: [
-            {
-              name: '诊所证明示例.jpg',
-              dataUrl: 'https://placehold.co/640x420/eff6ff/1d4ed8?text=%E8%AF%8A%E6%89%80%E8%AF%81%E6%98%8E%E5%8D%95%E7%A4%BA%E4%BE%8B',
-            },
-          ],
-        },
-      ],
-      absentRecords: [
-        {
-          id: 'ab-demo-1',
-          name: '陈明轩',
-          className: '高一信',
-          studentId: '20260101',
-          date: '2026-12-24',
-          points: 5,
-          ruleLabel: '无故缺席社团集训',
-          note: '未提前请假且未到场',
-          recordedBy: '周文书',
-        },
-      ],
+      leaveRecords: [],
+      absentRecords: [],
     };
-
-    const Store = {
-      data: null,
-      saveTimer: null,
-      cloudSaveFn: null,
-      load() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) {
-            this.data = structuredClone(DEFAULT_DATA);
-            return;
-          }
-          const parsed = JSON.parse(raw);
-          this.data = {
-            settings: {
-              baseScore: Number(parsed?.settings?.baseScore) || 100,
-              secretaryPass: parsed?.settings?.secretaryPass || '1234',
-              presidiumPass: parsed?.settings?.presidiumPass || '8888',
-              leaveDeductionRules: Array.isArray(parsed?.settings?.leaveDeductionRules)
-                ? parsed.settings.leaveDeductionRules
-                : structuredClone(DEFAULT_DATA.settings.leaveDeductionRules),
-              approvers: Array.isArray(parsed?.settings?.approvers)
-                ? parsed.settings.approvers
-                : structuredClone(DEFAULT_DATA.settings.approvers),
-              roster: Array.isArray(parsed?.settings?.roster)
-                ? parsed.settings.roster
-                : structuredClone(DEFAULT_DATA.settings.roster),
-            },
-            leaveRecords: Array.isArray(parsed?.leaveRecords) ? parsed.leaveRecords : [],
-            absentRecords: Array.isArray(parsed?.absentRecords) ? parsed.absentRecords : [],
-          };
-        } catch (err) {
-          console.error('读取本地数据失败，使用默认数据：', err);
-          this.data = structuredClone(DEFAULT_DATA);
-        }
-      },
-      save(skipCloud = false) {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
-        } catch (err) {
-          console.error('保存本地数据失败：', err);
-        }
-        if (!skipCloud && typeof this.cloudSaveFn === 'function') {
-          if (this.saveTimer) clearTimeout(this.saveTimer);
-          this.saveTimer = setTimeout(() => {
-            this.cloudSaveFn(this.data);
-          }, 150);
-        }
-      },
-    };
-    window.Store = Store;
-    window.renderAll = renderAll;
-    window.DEFAULT_DATA = DEFAULT_DATA;
-    window.CLOUD_DOC_ID = CLOUD_DOC_ID;
 
     const UIState = {
       topMode: 'member',
@@ -1181,13 +1084,80 @@
       mgmtTab: 'review',
       reviewFilter: 'all',
       pendingProofs: [],
-      pendingApproveLeaveId: null,
       activeModalLeaveId: null,
+      pendingApproveLeaveId: null,
     };
 
-    // =========================================================================
-    // 2. 工具函数与居中提示弹窗
-    // =========================================================================
+    const STORE_STORAGE_KEY = 'pydt_diabolo_store_v1';
+
+    const Store = {
+      data: structuredClone(DEFAULT_DATA),
+      cloudSaveFn: null,
+      load() {
+        try {
+          const raw = localStorage.getItem(STORE_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              this.data = {
+                settings: {
+                  ...structuredClone(DEFAULT_DATA.settings),
+                  ...(parsed.settings || {}),
+                  leaveDeductionRules: Array.isArray(parsed?.settings?.leaveDeductionRules)
+                    ? parsed.settings.leaveDeductionRules
+                    : structuredClone(DEFAULT_DATA.settings.leaveDeductionRules),
+                  approvers: Array.isArray(parsed?.settings?.approvers)
+                    ? parsed.settings.approvers
+                    : structuredClone(DEFAULT_DATA.settings.approvers),
+                  roster: Array.isArray(parsed?.settings?.roster)
+                    ? parsed.settings.roster
+                    : structuredClone(DEFAULT_DATA.settings.roster),
+                },
+                leaveRecords: Array.isArray(parsed.leaveRecords) ? parsed.leaveRecords : [],
+                absentRecords: Array.isArray(parsed.absentRecords) ? parsed.absentRecords : [],
+              };
+            }
+          }
+        } catch (err) {
+          console.error('读取本地数据失败：', err);
+        }
+        window.Store = this;
+        window.DEFAULT_DATA = DEFAULT_DATA;
+        return this.data;
+      },
+      save(skipCloud = false) {
+        try {
+          localStorage.setItem(STORE_STORAGE_KEY, JSON.stringify(this.data));
+        } catch (err) {
+          console.error('保存本地数据失败：', err);
+        }
+        if (!skipCloud && typeof this.cloudSaveFn === 'function') {
+          Promise.resolve(this.cloudSaveFn(this.data)).catch((err) => {
+            console.error('云端同步保存失败：', err);
+          });
+        }
+      },
+    };
+
+    window.Store = Store;
+    window.DEFAULT_DATA = DEFAULT_DATA;
+
+    function todayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatNow() {
+      const now = new Date();
+      const dateStr = todayISO();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      return `${dateStr} ${hh}:${mm}`;
+    }
+
     function escapeHtml(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -1197,29 +1167,45 @@
         .replace(/'/g, '&#39;');
     }
 
-    function showBanner(message, type = 'info') {
-      const modal = document.getElementById('center-notice-modal');
-      const titleEl = document.getElementById('center-notice-title');
-      const msgEl = document.getElementById('center-notice-message');
-      const iconEl = document.getElementById('center-notice-icon');
-      if (!modal || !titleEl || !msgEl) return;
-
-      const meta = {
-        info: { title: '提示信息', icon: 'ℹ️', cls: 'bg-blue-100 text-blue-700' },
-        success: { title: '操作成功', icon: '✅', cls: 'bg-emerald-100 text-emerald-700' },
-        warn: { title: '温馨提示', icon: '⚠️', cls: 'bg-amber-100 text-amber-700' },
-        error: { title: '错误提示', icon: '❌', cls: 'bg-rose-100 text-rose-700' },
-      }[type] || { title: '提示信息', icon: 'ℹ️', cls: 'bg-blue-100 text-blue-700' };
-
-      titleEl.textContent = meta.title;
-      msgEl.textContent = message;
-      if (iconEl) {
-        iconEl.textContent = meta.icon;
-        iconEl.className = `mx-auto flex h-12 w-12 items-center justify-center rounded-2xl text-2xl ${meta.cls}`;
+    function showBanner(message, level = 'info') {
+      const banner = document.getElementById('global-banner');
+      const inner = document.getElementById('global-banner-inner');
+      const textEl = document.getElementById('global-banner-text');
+      if (banner && inner && textEl) {
+        const styleMap = {
+          success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
+          warn: 'border-amber-200 bg-amber-50 text-amber-900',
+          error: 'border-rose-200 bg-rose-50 text-rose-900',
+          info: 'border-blue-200 bg-blue-50 text-blue-900',
+        };
+        inner.className = `flex items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-xs sm:text-sm font-medium shadow-sm ${styleMap[level] || styleMap.info}`;
+        textEl.textContent = message;
+        banner.classList.remove('hidden');
       }
 
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      const modal = document.getElementById('center-notice-modal');
+      const iconEl = document.getElementById('center-notice-icon');
+      const titleEl = document.getElementById('center-notice-title');
+      const msgEl = document.getElementById('center-notice-message');
+      if (modal && iconEl && titleEl && msgEl) {
+        const metaMap = {
+          success: { icon: '✅', title: '操作成功' },
+          warn: { icon: '⚠️', title: '请留意' },
+          error: { icon: '⛔', title: '提示' },
+          info: { icon: 'ℹ️', title: '系统提示' },
+        };
+        const meta = metaMap[level] || metaMap.info;
+        iconEl.textContent = meta.icon;
+        titleEl.textContent = meta.title;
+        msgEl.textContent = message;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function hideBanner() {
+      const banner = document.getElementById('global-banner');
+      if (banner) banner.classList.add('hidden');
     }
 
     function closeCenterNoticeModal() {
@@ -1230,82 +1216,59 @@
       }
     }
 
-    function hideBanner() {
-      closeCenterNoticeModal();
-    }
-
-    function formatNow() {
-      const d = new Date();
-      const pad = (n) => String(n).padStart(2, '0');
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    }
-
-    function todayISO() {
-      const d = new Date();
-      const pad = (n) => String(n).padStart(2, '0');
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    }
-
-    function getLeaveDeductionPoints(leaveType) {
-      const rules = Store.data?.settings?.leaveDeductionRules || [];
-      const found = rules.find((r) => (r.type || '').trim() === (leaveType || '').trim());
-      return found ? Math.max(0, Number(found.points) || 0) : 0;
+    function populateClassSelects() {
+      const selectIds = ['leave-class', 'absent-class', 'roster-class', 'score-class-filter'];
+      selectIds.forEach((id) => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const currentVal = sel.value;
+        const firstOptionText = id === 'score-class-filter' ? '全部班级' : '请选择班级';
+        sel.innerHTML =
+          `<option value="">${escapeHtml(firstOptionText)}</option>` +
+          ALLOWED_CLASSES.map((cls) => `<option value="${escapeHtml(cls)}">${escapeHtml(cls)}</option>`).join('');
+        if (currentVal && ALLOWED_CLASSES.includes(currentVal)) {
+          sel.value = currentVal;
+        }
+      });
     }
 
     function populateLeaveTypeSelect() {
       const sel = document.getElementById('leave-type');
       if (!sel) return;
-      const prev = sel.value;
-      const rules = Store.data?.settings?.leaveDeductionRules || [];
-      const types = rules.length
-        ? rules.map((r) => r.type)
-        : ['病假', '事假', '公假', '补习/校内活动假', '其他假别'];
-      sel.innerHTML = types.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
-      if (types.includes(prev)) {
-        sel.value = prev;
+      const rules = Store.data.settings.leaveDeductionRules || [];
+      const baseTypes = ['病假', '事假', '公假', '补习/校内活动假', '其他假别'];
+      const allTypes = Array.from(new Set([...rules.map((r) => r.type), ...baseTypes])).filter(Boolean);
+      const currentVal = sel.value;
+      sel.innerHTML = allTypes.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+      if (currentVal && allTypes.includes(currentVal)) {
+        sel.value = currentVal;
       }
     }
 
-    // =========================================================================
-    // 3. 班级下拉与名册自动匹配
-    // =========================================================================
-    function populateClassSelects() {
-      const selects = [
-        document.getElementById('leave-class'),
-        document.getElementById('absent-class'),
-        document.getElementById('roster-class'),
-        document.getElementById('score-class-filter'),
-      ];
-
-      selects.forEach((sel) => {
-        if (!sel) return;
-        const previousVal = sel.value;
-        const firstOptionHtml = sel.options[0] ? sel.options[0].outerHTML : '<option value="">请选择班级</option>';
-        sel.innerHTML = firstOptionHtml + ALLOWED_CLASSES.map((cls) => `<option value="${escapeHtml(cls)}">${escapeHtml(cls)}</option>`).join('');
-        if (ALLOWED_CLASSES.includes(previousVal)) {
-          sel.value = previousVal;
-        }
-      });
+    function getLeaveDeductionPoints(leaveType) {
+      const cleanType = (leaveType || '').trim();
+      if (!cleanType) return 0;
+      const rules = Store.data.settings.leaveDeductionRules || [];
+      const matched = rules.find((r) => (r.type || '').trim() === cleanType);
+      return matched ? Math.max(0, Number(matched.points) || 0) : 0;
     }
 
     function handleNameAutocomplete() {
-      const input = document.getElementById('leave-name');
+      const nameInput = document.getElementById('leave-name');
       const listEl = document.getElementById('name-autocomplete-list');
-      if (!input || !listEl) return;
+      if (!nameInput || !listEl) return;
 
-      const query = input.value.trim();
-      if (!query) {
-        listEl.classList.add('hidden');
-        listEl.innerHTML = '';
-        return;
-      }
-
+      const query = nameInput.value.trim().toLowerCase();
       const roster = Store.data.settings.roster || [];
-      const matches = roster.filter(
-        (m) => m.name.startsWith(query) || m.name.includes(query) || String(m.studentId).includes(query)
-      );
+      const matches = query
+        ? roster.filter(
+            (m) =>
+              (m.name || '').toLowerCase().includes(query) ||
+              (m.studentId || '').toLowerCase().includes(query)
+          )
+        : roster.slice(0, 8);
 
-      if (matches.length === 0) {
+      if (!matches.length) {
         listEl.classList.add('hidden');
         listEl.innerHTML = '';
         return;
@@ -1317,10 +1280,10 @@
           <button
             type="button"
             onclick="selectRosterMemberForLeave('${escapeHtml(m.name)}', '${escapeHtml(m.className)}', '${escapeHtml(m.studentId)}')"
-            class="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs sm:text-sm hover:bg-blue-50 transition cursor-pointer"
+            class="flex w-full items-center justify-between px-3.5 py-2 text-left text-xs sm:text-sm hover:bg-blue-50 cursor-pointer"
           >
             <span class="font-bold text-blue-950">${escapeHtml(m.name)}</span>
-            <span class="text-slate-500">${escapeHtml(m.className)} · <span class="font-mono">${escapeHtml(m.studentId)}</span></span>
+            <span class="text-xs text-slate-500">${escapeHtml(m.className)} · <span class="font-mono">${escapeHtml(m.studentId)}</span></span>
           </button>
         `
         )
@@ -1337,37 +1300,83 @@
       if (nameInput) nameInput.value = name;
       if (classSelect && ALLOWED_CLASSES.includes(className)) classSelect.value = className;
       if (sidInput) sidInput.value = studentId;
-      if (listEl) listEl.classList.add('hidden');
+      if (listEl) {
+        listEl.classList.add('hidden');
+        listEl.innerHTML = '';
+      }
     }
 
     document.addEventListener('click', (e) => {
-      const listEl = document.getElementById('name-autocomplete-list');
       const nameInput = document.getElementById('leave-name');
-      if (listEl && nameInput && !listEl.contains(e.target) && e.target !== nameInput) {
+      const listEl = document.getElementById('name-autocomplete-list');
+      if (!nameInput || !listEl) return;
+      if (!nameInput.contains(e.target) && !listEl.contains(e.target)) {
         listEl.classList.add('hidden');
       }
     });
 
     // =========================================================================
-    // 4. 证明单图片上传与预览
+    // 4. 证明单图片上传与预览（自动压缩提速，减少上传与同步延迟）
     // =========================================================================
-    function handleProofFilesChange(event) {
-      const files = Array.from(event.target.files || []);
-      if (!files.length) return;
-
-      files.forEach((file) => {
-        if (!file.type.startsWith('image/')) return;
+    function compressImageFileToDataUrl(file, maxEdge = 960, quality = 0.72) {
+      return new Promise((resolve, reject) => {
         const reader = new FileReader();
+        reader.onerror = () => reject(new Error('读取图片失败'));
         reader.onload = (e) => {
-          UIState.pendingProofs.push({
-            name: file.name || '证明单照片.jpg',
-            dataUrl: e.target.result,
-          });
-          renderPendingProofs();
+          const img = new Image();
+          img.onerror = () => resolve(e.target.result);
+          img.onload = () => {
+            try {
+              let { width, height } = img;
+              if (width > maxEdge || height > maxEdge) {
+                if (width >= height) {
+                  height = Math.round((height * maxEdge) / width);
+                  width = maxEdge;
+                } else {
+                  width = Math.round((width * maxEdge) / height);
+                  height = maxEdge;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, width);
+              canvas.height = Math.max(1, height);
+              const ctx = canvas.getContext('2d');
+              if (!ctx) {
+                resolve(e.target.result);
+                return;
+              }
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              const compressed = canvas.toDataURL('image/jpeg', quality);
+              resolve(compressed || e.target.result);
+            } catch (_) {
+              resolve(e.target.result);
+            }
+          };
+          img.src = e.target.result;
         };
         reader.readAsDataURL(file);
       });
+    }
+
+    async function handleProofFilesChange(event) {
+      const files = Array.from(event.target.files || []).filter((f) => f && f.type && f.type.startsWith('image/'));
       event.target.value = '';
+      if (!files.length) return;
+
+      showBanner('正在处理照片，请稍候...', 'info');
+      for (const file of files) {
+        try {
+          const dataUrl = await compressImageFileToDataUrl(file, 960, 0.72);
+          UIState.pendingProofs.push({
+            name: (file.name || '证明单照片').replace(/\.[^.]+$/, '') + '.jpg',
+            dataUrl,
+          });
+        } catch (err) {
+          console.error('处理证明单图片失败：', err);
+        }
+      }
+      closeCenterNoticeModal();
+      renderPendingProofs();
     }
 
     function clearPendingProofs() {
@@ -2783,9 +2792,82 @@
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    const RELAY_ENDPOINT = 'https://kvdb.io/pydtDiaboloSyncRoom01/';
+    const FALLBACK_DEFAULT_DATA = {
+      settings: {
+        baseScore: 100,
+        secretaryPass: '1234',
+        presidiumPass: '8888',
+        leaveDeductionRules: [
+          { id: 'rule-sick', type: '病假', points: 0 },
+          { id: 'rule-personal', type: '事假', points: 2 },
+          { id: 'rule-official', type: '公假', points: 0 },
+        ],
+        approvers: [
+          { id: 'app-sec-1', name: '文书组长', role: '文书组', pin: '1111' },
+          { id: 'app-pre-1', name: '社长', role: '主席团', pin: '9999' },
+        ],
+        roster: [],
+      },
+      leaveRecords: [],
+      absentRecords: [],
+    };
+
+    function ensureStoreReady() {
+      const baseDefault = window.DEFAULT_DATA || FALLBACK_DEFAULT_DATA;
+      if (!window.Store || typeof window.Store !== 'object') {
+        const storageKey = 'pydt_diabolo_store_v1';
+        let initialData = structuredClone(baseDefault);
+        try {
+          const raw = localStorage.getItem(storageKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              initialData = {
+                settings: {
+                  ...structuredClone(baseDefault.settings),
+                  ...(parsed.settings || {}),
+                },
+                leaveRecords: Array.isArray(parsed.leaveRecords) ? parsed.leaveRecords : [],
+                absentRecords: Array.isArray(parsed.absentRecords) ? parsed.absentRecords : [],
+              };
+            }
+          }
+        } catch (_) {}
+
+        window.Store = {
+          data: initialData,
+          cloudSaveFn: null,
+          save(skipCloud = false) {
+            try {
+              localStorage.setItem(storageKey, JSON.stringify(this.data));
+            } catch (_) {}
+            if (!skipCloud && typeof this.cloudSaveFn === 'function') {
+              Promise.resolve(this.cloudSaveFn(this.data)).catch(() => {});
+            }
+          },
+          load() {
+            return this.data;
+          },
+        };
+      } else if (!window.Store.data || typeof window.Store.data !== 'object') {
+        window.Store.data = structuredClone(baseDefault);
+      }
+
+      if (typeof window.renderAll !== 'function') {
+        window.renderAll = () => {};
+      }
+      return window.Store;
+    }
+
+    // 多节点跨设备键值同步池（按顺序尝试可用节点，自动兜底）
+    const RELAY_NODES = [
+      { type: 'kvdb', prefix: 'https://kvdb.io/pydtDiaboloSyncRoom01/' },
+      { type: 'keyvalue', prefix: 'https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/' },
+      { type: 'keyvalue_get', getPrefix: 'https://keyvalue.immanuel.co/api/KeyVal/GetValue/' },
+    ];
     let relayPollTimer = null;
     let lastSyncedSignature = '';
+    let activeRelayNodeIndex = 0;
 
     function updateSyncBadge(status) {
       const badge = document.getElementById('cloud-sync-badge');
@@ -2808,77 +2890,131 @@
       if (serialized === lastSyncedSignature) return false;
       lastSyncedSignature = serialized;
 
-      window.Store.data = {
+      const store = ensureStoreReady();
+      const baseDefault = window.DEFAULT_DATA || FALLBACK_DEFAULT_DATA;
+
+      store.data = {
         settings: {
           baseScore: Number(parsed?.settings?.baseScore) || 100,
           secretaryPass: parsed?.settings?.secretaryPass || '1234',
           presidiumPass: parsed?.settings?.presidiumPass || '8888',
           leaveDeductionRules: Array.isArray(parsed?.settings?.leaveDeductionRules)
             ? parsed.settings.leaveDeductionRules
-            : structuredClone(window.DEFAULT_DATA.settings.leaveDeductionRules),
+            : structuredClone(baseDefault.settings.leaveDeductionRules),
           approvers: Array.isArray(parsed?.settings?.approvers)
             ? parsed.settings.approvers
-            : structuredClone(window.DEFAULT_DATA.settings.approvers),
+            : structuredClone(baseDefault.settings.approvers),
           roster: Array.isArray(parsed?.settings?.roster)
             ? parsed.settings.roster
-            : structuredClone(window.DEFAULT_DATA.settings.roster),
+            : structuredClone(baseDefault.settings.roster),
         },
         leaveRecords: Array.isArray(parsed?.leaveRecords) ? parsed.leaveRecords : [],
         absentRecords: Array.isArray(parsed?.absentRecords) ? parsed.absentRecords : [],
       };
-      window.Store.save(true);
+      store.save(true);
       window.renderAll();
       return true;
     }
 
-    function startSharedRoomSync(roomId) {
-      const safeRoomId = encodeURIComponent(String(roomId || 'pydt-diabolo-shared-room').trim() || 'pydt-diabolo-shared-room');
-      const roomUrl = `${RELAY_ENDPOINT}${safeRoomId}`;
+    async function pushToRelayNode(nodeIdx, roomKey, payloadStr) {
+      if (nodeIdx === 0) {
+        const res = await fetch(`${RELAY_NODES[0].prefix}${encodeURIComponent(roomKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payloadStr,
+        });
+        if (!res.ok) throw new Error('KVDB POST ' + res.status);
+        return true;
+      }
+      if (nodeIdx === 1) {
+        const bucket = 'pydtDiaboloBucket01';
+        const url = `https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/${bucket}/${encodeURIComponent(roomKey)}/${encodeURIComponent(payloadStr)}`;
+        const res = await fetch(url, { method: 'POST' });
+        if (!res.ok) throw new Error('KeyVal POST ' + res.status);
+        return true;
+      }
+      throw new Error('No writable relay');
+    }
 
-      window.Store.cloudSaveFn = async (data) => {
-        try {
-          updateSyncBadge('syncing');
-          const payloadStr = JSON.stringify(data);
-          const res = await fetch(roomUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: payloadStr,
-          });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          lastSyncedSignature = payloadStr;
-          updateSyncBadge('connected');
-        } catch (err) {
-          console.error('跨设备房间写入失败：', err);
-          updateSyncBadge('offline');
+    async function pullFromRelayNode(nodeIdx, roomKey) {
+      if (nodeIdx === 0) {
+        const res = await fetch(`${RELAY_NODES[0].prefix}${encodeURIComponent(roomKey)}?_=${Date.now()}`, {
+          cache: 'no-store',
+        });
+        if (res.status === 404) return null;
+        if (!res.ok) throw new Error('KVDB GET ' + res.status);
+        const text = await res.text();
+        return text ? JSON.parse(text) : null;
+      }
+      if (nodeIdx === 1) {
+        const bucket = 'pydtDiaboloBucket01';
+        const url = `https://keyvalue.immanuel.co/api/KeyVal/GetValue/${bucket}/${encodeURIComponent(roomKey)}?_=${Date.now()}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error('KeyVal GET ' + res.status);
+        let rawText = await res.text();
+        if (!rawText || rawText === 'null') return null;
+        if (rawText.startsWith('"') && rawText.endsWith('"')) {
+          rawText = JSON.parse(rawText);
         }
+        return typeof rawText === 'string' ? JSON.parse(rawText) : rawText;
+      }
+      return null;
+    }
+
+    function startSharedRoomSync(roomId) {
+      const store = ensureStoreReady();
+      const roomKey = String(roomId || 'pydt-diabolo-shared-room').trim() || 'pydt-diabolo-shared-room';
+
+      store.cloudSaveFn = async (data) => {
+        const payloadStr = JSON.stringify(data);
+        updateSyncBadge('syncing');
+        const order = [activeRelayNodeIndex, activeRelayNodeIndex === 0 ? 1 : 0];
+        for (const idx of order) {
+          try {
+            await pushToRelayNode(idx, roomKey, payloadStr);
+            activeRelayNodeIndex = idx;
+            lastSyncedSignature = payloadStr;
+            updateSyncBadge('connected');
+            return;
+          } catch (_) {
+            // 尝试下一个同步节点
+          }
+        }
+        updateSyncBadge('offline');
       };
 
       const pullRoomState = async () => {
-        try {
-          const res = await fetch(`${roomUrl}?_=${Date.now()}`, { cache: 'no-store' });
-          if (res.status === 404) {
-            await window.Store.cloudSaveFn(window.Store.data);
+        const currentStore = ensureStoreReady();
+        const order = [activeRelayNodeIndex, activeRelayNodeIndex === 0 ? 1 : 0];
+        for (const idx of order) {
+          try {
+            const parsed = await pullFromRelayNode(idx, roomKey);
+            activeRelayNodeIndex = idx;
+            if (parsed && typeof parsed === 'object') {
+              applyRemotePayload(parsed);
+            } else if (parsed === null && idx === 0 && !lastSyncedSignature && typeof currentStore.cloudSaveFn === 'function') {
+              await currentStore.cloudSaveFn(currentStore.data);
+            }
             updateSyncBadge('connected');
             return;
+          } catch (_) {
+            // 尝试下一个同步节点
           }
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const text = await res.text();
-          if (text) {
-            const parsed = JSON.parse(text);
-            applyRemotePayload(parsed);
-          }
-          updateSyncBadge('connected');
-        } catch (err) {
-          updateSyncBadge('offline');
         }
+        updateSyncBadge('offline');
       };
 
       pullRoomState();
       if (relayPollTimer) clearInterval(relayPollTimer);
-      relayPollTimer = setInterval(pullRoomState, 2500);
+      relayPollTimer = setInterval(pullRoomState, 1200);
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) pullRoomState();
+      });
     }
 
     async function initCloudSync() {
+      const store = ensureStoreReady();
       const docId = String(window.CLOUD_DOC_ID || 'pydt-diabolo-shared-room').trim() || 'pydt-diabolo-shared-room';
       try {
         if (typeof __firebase_config === 'undefined' || !__firebase_config) {
@@ -2909,7 +3045,7 @@
         let isApplyingRemote = false;
 
         // 绑定上传方法
-        window.Store.cloudSaveFn = async (data) => {
+        store.cloudSaveFn = async (data) => {
           if (isApplyingRemote || !auth.currentUser) return;
           try {
             updateSyncBadge('syncing');
@@ -2929,8 +3065,11 @@
         onSnapshot(
           sharedDocRef,
           (snap) => {
+            const currentStore = ensureStoreReady();
             if (!snap.exists()) {
-              window.Store.cloudSaveFn(window.Store.data);
+              if (typeof currentStore.cloudSaveFn === 'function') {
+                currentStore.cloudSaveFn(currentStore.data);
+              }
               updateSyncBadge('connected');
               return;
             }
