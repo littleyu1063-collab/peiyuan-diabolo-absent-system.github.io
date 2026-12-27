@@ -761,6 +761,56 @@
             </div>
           </div>
 
+          <!-- 假期免扣分限额与超限颜色设置（放在扣分事项设置下方，仅主席团可添加/删除） -->
+          <div class="bg-rose-50/40 border border-rose-100 rounded-xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-bold text-slate-800">假期免扣分限额设置（假期 · 限额次数 · 超限颜色）</span>
+                <p class="text-[11px] text-slate-500 mt-0.5">例如：病假 · 3 次 · 红色；当某团员该假期次数超过限额时，审核页的「请假理由：XXX」会自动变成设定颜色</p>
+              </div>
+            </div>
+
+            <!-- 已设置的假期免扣分限额列表 -->
+            <div id="admin-leave-quota-list" class="divide-y divide-slate-200/80 bg-white border border-slate-200/80 rounded-xl overflow-hidden"></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+              <input
+                type="text"
+                id="quota-leave-label"
+                list="quota-leave-datalist"
+                placeholder="假期，例如：病假"
+                class="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+              />
+              <datalist id="quota-leave-datalist"></datalist>
+              <input
+                type="number"
+                id="quota-limit-count"
+                min="1"
+                max="100"
+                step="1"
+                placeholder="限额次数，例如：3"
+                class="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+              />
+              <select
+                id="quota-exceed-color"
+                class="sm:col-span-2 px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+              >
+                <option value="#dc2626">红色</option>
+                <option value="#e11d48">玫红</option>
+                <option value="#ea580c">橙红</option>
+                <option value="#991b1b">深红</option>
+              </select>
+              <button
+                type="button"
+                onclick="addLeaveQuotaRuleItem()"
+                class="sm:col-span-2 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition flex items-center justify-center gap-1"
+              >
+                <i class="fa-solid fa-plus"></i>
+                <span>添加</span>
+              </button>
+            </div>
+          </div>
+
           <!-- 6 个独立审批密码设置（主席团 3 位 + 文书组 3 位，仅主席团可编辑） -->
           <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3.5 space-y-3">
             <div class="flex items-center justify-between">
@@ -1491,6 +1541,9 @@
             { id: 'rule-official', label: '公假', points: 0 },
             { id: 'rule-absent', label: '无故缺席', points: 5 }
           ],
+          leaveQuotaRules: [
+            { id: 'quota-sick-default', label: '病假', limit: 3, color: '#dc2626' }
+          ],
           clerkPassword: 'clerk2026',
           presidiumPassword: 'presidium2026',
           approvalPasswords: {
@@ -1554,6 +1607,9 @@
               deductionRules: Array.isArray(parsed.settings?.deductionRules) && parsed.settings.deductionRules.length > 0
                 ? parsed.settings.deductionRules
                 : initial.settings.deductionRules,
+              leaveQuotaRules: Array.isArray(parsed.settings?.leaveQuotaRules)
+                ? parsed.settings.leaveQuotaRules
+                : initial.settings.leaveQuotaRules,
               approvalPasswords: {
                 ...initial.settings.approvalPasswords,
                 ...((parsed.settings && parsed.settings.approvalPasswords) || {})
@@ -1930,7 +1986,48 @@
       if (target === 'settings') {
         renderAdminSettingsForm();
         renderAdminDeductionRulesList();
+        renderAdminLeaveQuotaList();
       }
+    }
+
+    function getLeaveQuotaRules() {
+      const rules = Store.data?.settings?.leaveQuotaRules;
+      return Array.isArray(rules) ? rules : [];
+    }
+
+    function getQuotaColorName(hex) {
+      const map = {
+        '#dc2626': '红色',
+        '#e11d48': '玫红',
+        '#ea580c': '橙红',
+        '#991b1b': '深红'
+      };
+      return map[(hex || '').toLowerCase()] || '红色';
+    }
+
+    function getRecordLeaveCountForMemberType(record) {
+      if (!record || !record.name || !record.type) return 0;
+      const allLeaves = Store.data?.leaveRecords || [];
+      return allLeaves.filter((item) => {
+        if (!item || item.name !== record.name || item.type !== record.type) return false;
+        return item.status !== 'rejected';
+      }).length;
+    }
+
+    function getExceededQuotaInfo(record) {
+      const quotaRule = getLeaveQuotaRules().find((q) => q.label === record.type);
+      if (!quotaRule) return null;
+      const limitNum = Number(quotaRule.limit);
+      if (!Number.isFinite(limitNum) || limitNum <= 0) return null;
+      const usedCount = getRecordLeaveCountForMemberType(record);
+      if (usedCount > limitNum) {
+        return {
+          limit: limitNum,
+          usedCount,
+          color: quotaRule.color || '#dc2626'
+        };
+      }
+      return null;
     }
 
     function setReviewFilter(filter) {
@@ -1971,6 +2068,13 @@
       listEl.innerHTML = records.map((r) => {
         const dedVal = r.deduction ?? getDefaultDeductionForType(r.type);
         const proofs = Array.isArray(r.proofs) ? r.proofs : [];
+        const quotaExceeded = getExceededQuotaInfo(r);
+        const reasonStyle = quotaExceeded
+          ? `style="color: ${escapeHTML(quotaExceeded.color)}; font-weight: 700;"`
+          : 'class="font-semibold text-slate-800"';
+        const quotaNote = quotaExceeded
+          ? ` <span class="text-[11px] font-bold" style="color: ${escapeHTML(quotaExceeded.color)};">（已用 ${quotaExceeded.usedCount}/${quotaExceeded.limit} 次，超限）</span>`
+          : '';
         return `
           <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1982,7 +2086,7 @@
             </div>
             <div class="text-xs text-slate-600 flex flex-wrap gap-x-4 gap-y-1">
               <span>请假日期：<strong>${escapeHTML(r.date)}</strong></span>
-              <span>请假理由：<strong>${escapeHTML(r.type)}</strong></span>
+              <span>请假理由：<strong ${reasonStyle}>${escapeHTML(r.type)}</strong>${quotaNote}</span>
               <span>提交时间：${escapeHTML(r.submittedAt || '—')}</span>
               ${r.approver ? `<span>审核人：${escapeHTML(r.approver)}</span>` : ''}
             </div>
@@ -2781,8 +2885,98 @@
       Store.data.settings.deductionRules = rules;
       Store.save();
       renderAdminDeductionRulesList();
+      renderAdminLeaveQuotaList();
       renderUserLeaveTypeButtons();
       showToast('已删除扣分事项');
+    }
+
+    function renderAdminLeaveQuotaList() {
+      const listEl = document.getElementById('admin-leave-quota-list');
+      const datalistEl = document.getElementById('quota-leave-datalist');
+      const rules = getLeaveQuotaRules();
+
+      if (datalistEl) {
+        const selectableLabels = getUserSelectableRules().map((r) => r.label);
+        datalistEl.innerHTML = selectableLabels
+          .map((lbl) => `<option value="${escapeHTML(lbl)}"></option>`)
+          .join('');
+      }
+
+      if (!listEl) return;
+      if (rules.length === 0) {
+        listEl.innerHTML = `<div class="px-3.5 py-3 text-xs text-slate-400">尚未设置假期免扣分限额，可在下方添加（例如：病假 · 3 次 · 红色）</div>`;
+        return;
+      }
+
+      listEl.innerHTML = rules.map((q) => {
+        const colorHex = q.color || '#dc2626';
+        return `
+          <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-bold text-slate-800">${escapeHTML(q.label)}</span>
+              <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+                限额 ${escapeHTML(q.limit)} 次
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-bold border border-slate-200" style="color: ${escapeHTML(colorHex)};">
+                <span class="w-2.5 h-2.5 rounded-full inline-block" style="background-color: ${escapeHTML(colorHex)};"></span>
+                ${escapeHTML(getQuotaColorName(colorHex))}
+              </span>
+            </div>
+            <button
+              type="button"
+              onclick="deleteLeaveQuotaRuleItem('${escapeHTML(q.id)}')"
+              class="px-2.5 py-1 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-semibold transition flex items-center gap-1"
+            >
+              <i class="fa-solid fa-trash-can text-[11px]"></i>
+              <span>删除</span>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addLeaveQuotaRuleItem() {
+      if (!isPresidium()) return showToast('仅主席团可添加假期免扣分限额', 'error');
+      const labelEl = document.getElementById('quota-leave-label');
+      const limitEl = document.getElementById('quota-limit-count');
+      const colorEl = document.getElementById('quota-exceed-color');
+
+      const label = (labelEl?.value || '').trim();
+      const limit = parseInt(limitEl?.value, 10);
+      const color = (colorEl?.value || '#dc2626').trim();
+
+      if (!label) return showToast('请输入假期名称（例如：病假）', 'error');
+      if (!Number.isFinite(limit) || limit < 1) return showToast('请输入有效的限额次数（至少 1 次）', 'error');
+
+      const currentRules = [...getLeaveQuotaRules()];
+      const idx = currentRules.findIndex((item) => item.label === label);
+      if (idx >= 0) {
+        currentRules[idx] = { ...currentRules[idx], limit, color };
+      } else {
+        currentRules.push({
+          id: 'quota-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+          label,
+          limit,
+          color
+        });
+      }
+
+      Store.data.settings.leaveQuotaRules = currentRules;
+      Store.save();
+      if (labelEl) labelEl.value = '';
+      if (limitEl) limitEl.value = '';
+      renderAdminLeaveQuotaList();
+      renderAdminReviewList();
+      showToast(`已设置「${label}」限额 ${limit} 次（超限显示${getQuotaColorName(color)}）`);
+    }
+
+    function deleteLeaveQuotaRuleItem(quotaId) {
+      if (!isPresidium()) return showToast('仅主席团可删除假期免扣分限额', 'error');
+      Store.data.settings.leaveQuotaRules = getLeaveQuotaRules().filter((item) => item.id !== quotaId);
+      Store.save();
+      renderAdminLeaveQuotaList();
+      renderAdminReviewList();
+      showToast('已删除假期免扣分限额');
     }
 
     function saveAdminSettings() {
