@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>扯铃社出缺席与分数管理系统</title>
-  <!-- 引入 Inter 与中文字体，搭配 Tailwind CSS 实现清爽白蓝界面 -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -21,7 +20,6 @@
     };
   </script>
   <style>
-    /* 白配暗蓝高级感主题 + bg.jpg 全屏模糊背景 */
     body {
       background-color: #0b162c;
       color: #0f172a;
@@ -29,7 +27,6 @@
       position: relative;
       overflow-x: hidden;
     }
-    /* 全屏模糊 Logo 背景层：降低模糊度，让背景图案更清晰可见 */
     body::before {
       content: '';
       position: fixed;
@@ -42,7 +39,6 @@
       filter: blur(8px) saturate(1.08);
       transform: scale(1.04);
     }
-    /* 柔和的暗蓝半透明遮罩：大幅调低不透明度，让背景图透出来 */
     body::after {
       content: '';
       position: fixed;
@@ -52,7 +48,6 @@
         radial-gradient(circle at top right, rgba(30, 58, 138, 0.18), transparent 55%),
         linear-gradient(180deg, rgba(15, 23, 42, 0.25) 0%, rgba(15, 23, 42, 0.38) 100%);
     }
-    /* 高透磨砂玻璃卡片 */
     .glass-card {
       background: rgba(255, 255, 255, 0.58);
       backdrop-filter: blur(12px);
@@ -60,7 +55,6 @@
       border: 1px solid rgba(255, 255, 255, 0.55);
       box-shadow: 0 18px 42px rgba(2, 6, 23, 0.22);
     }
-    /* 统一暗蓝主色与白底清晰文字 */
     .glass-card .text-blue-950,
     .glass-card .text-blue-900,
     .glass-card .text-slate-800 {
@@ -126,10 +120,8 @@
   </style>
 </head>
 <body class="antialiased selection:bg-blue-900/20 selection:text-blue-950">
-  <!-- 顶部导航栏 -->
   <header class="sticky top-0 z-30 border-b border-white/30 bg-white/55 backdrop-blur-xl shadow-sm">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-      <!-- 左侧社团 Logo 与名称（使用 bg.jpg 并提供 fallback） -->
       <div class="flex items-center gap-3 min-w-0">
         <div class="relative h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-slate-900/15 bg-slate-900 shadow-sm">
           <img
@@ -158,7 +150,6 @@
         </div>
       </div>
 
-      <!-- 右侧角色切换与管理层入口 -->
       <div class="flex items-center gap-2 sm:gap-2.5">
         <button
           type="button"
@@ -191,7 +182,6 @@
     </div>
   </header>
 
-  <!-- 顶部提示横幅区域 -->
   <div id="global-banner" class="mx-auto max-w-6xl px-4 pt-3 sm:px-6 hidden">
     <div id="global-banner-inner" class="flex items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-xs sm:text-sm font-medium shadow-sm">
       <span id="global-banner-text"></span>
@@ -199,11 +189,8 @@
     </div>
   </div>
 
-  <!-- 主体容器 -->
   <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-    <!-- ==================== 团员端视图 ==================== -->
     <section id="member-section" class="space-y-6">
-      <!-- 团员端功能 Tabs -->
       <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/55 backdrop-blur-xl p-2 border border-white/50 shadow-lg">
         <div class="flex flex-wrap gap-1.5">
           <button
@@ -236,7 +223,6 @@
         </div>
       </div>
 
-      <!-- Tab 1: 提交请假申请 -->
       <div id="mpanel-apply" class="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <form
           id="leave-application-form"
@@ -389,7 +375,6 @@
         </form>
       </div>
 
-      <!-- Tab 2: 我的请假记录 -->
       <div id="mpanel-records" class="hidden space-y-4">
         <div class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm">
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-blue-100 pb-4">
@@ -414,7 +399,6 @@
         </div>
       </div>
 
-      <!-- Tab 3: 团员分数查询 -->
       <div id="mpanel-scores" class="hidden space-y-4">
         <div class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm">
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-blue-100 pb-4">
@@ -447,7 +431,6 @@
       </div>
     </section>
 
-    <!-- ==================== 管理层工作台视图 ==================== -->
     <section id="mgmt-section" class="hidden space-y-6">
       <div class="glass-card flex flex-wrap items-center justify-between gap-3 rounded-3xl p-5 shadow-sm">
         <div>
@@ -496,7 +479,6 @@
         </div>
       </div>
 
-      <!-- 管理层 Tab 1: 请假审核 -->
       <div id="gpanel-review" class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 pb-4">
           <div>
@@ -512,7 +494,6 @@
         <div id="mgmt-review-list" class="space-y-3"></div>
       </div>
 
-      <!-- 管理层 Tab 2: 无故缺席 -->
       <div id="gpanel-absent" class="hidden grid grid-cols-1 gap-6 lg:grid-cols-12">
         <form id="absent-record-form" onsubmit="handleAbsentFormSubmit(event)" class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm lg:col-span-5 space-y-4">
           <h3 class="text-base font-extrabold text-blue-950 border-b border-blue-100 pb-3">无故缺席登记</h3>
@@ -554,7 +535,6 @@
         </div>
       </div>
 
-      <!-- 管理层 Tab 3: 社团名册 -->
       <div id="gpanel-roster" class="hidden grid grid-cols-1 gap-6 lg:grid-cols-12">
         <form id="roster-add-form" onsubmit="handleAddRosterMember(event)" class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm lg:col-span-4 space-y-4">
           <h3 class="text-base font-extrabold text-blue-950 border-b border-blue-100 pb-3">新增名册团员</h3>
@@ -583,7 +563,6 @@
         </div>
       </div>
 
-      <!-- 主席团专属面板 -->
       <div id="gpanel-presidium" class="hidden glass-card rounded-3xl p-5 sm:p-6 shadow-sm space-y-6">
         <div class="border-b border-blue-100 pb-4">
           <h3 class="text-lg font-extrabold text-blue-950">主席团设置</h3>
@@ -643,7 +622,6 @@
     </section>
   </main>
 
-  <!-- ==================== 弹窗 1：管理层登录 ==================== -->
   <div id="mgmt-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs">
     <div class="w-full max-w-md rounded-3xl border border-blue-100 bg-white p-6 shadow-2xl space-y-5">
       <div class="flex items-center justify-between border-b border-blue-50 pb-3">
@@ -686,7 +664,6 @@
     </div>
   </div>
 
-  <!-- ==================== 弹窗 2：独立审批身份验证 ==================== -->
   <div id="approve-auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs">
     <div class="w-full max-w-md rounded-3xl border border-blue-100 bg-white p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-blue-50 pb-3">
@@ -714,7 +691,6 @@
     </div>
   </div>
 
-  <!-- ==================== 弹窗 3：团员当天请假完整表格弹窗 ==================== -->
   <div id="member-leave-form-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
     <div class="w-full max-w-lg rounded-3xl border border-blue-100 bg-white p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto custom-scroll">
       <div class="flex items-start justify-between gap-3 border-b border-blue-100 pb-3">
@@ -731,7 +707,6 @@
     </div>
   </div>
 
-  <!-- ==================== 弹窗 4：照片放大预览 ==================== -->
   <div id="proof-lightbox" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4" onclick="closeProofLightbox()">
     <div class="relative max-w-2xl w-full rounded-2xl bg-white p-3 shadow-2xl" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between pb-2 px-1">
@@ -742,7 +717,6 @@
     </div>
   </div>
 
-  <!-- ==================== 弹窗 5：居中提示弹窗 ==================== -->
   <div id="center-notice-modal" class="fixed inset-0 z-60 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
     <div class="w-full max-w-sm rounded-3xl border border-blue-100 bg-white p-6 text-center shadow-2xl space-y-4">
       <div id="center-notice-icon" class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100 text-2xl">ℹ️</div>
@@ -754,7 +728,6 @@
     </div>
   </div>
 
-  <!-- ==================== 弹窗 6：管理层出缺席率与扣分统计表 ==================== -->
   <div id="attendance-stats-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
     <div class="w-full max-w-4xl rounded-3xl border border-blue-100 bg-white p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
       <div class="flex items-start justify-between gap-3 border-b border-blue-100 pb-3">
@@ -1959,8 +1932,15 @@
     });
   </script>
 
-  <!-- 实时多设备云端同步模块（ntfy.sh + 多节点自动兜底，支持 SSE 实时接收） -->
+  <!-- Supabase 云端同步模块（REST API + 轮询拉取） -->
   <script type="module">
+    const SUPABASE_CONFIG = {
+      url: String(window.SUPABASE_URL || 'https://mpogbdnzbzuzlbvyjscx.supabase.co').trim(),
+      anonKey: String(window.SUPABASE_ANON_KEY || 'sb_publishable_7ICxDkD4o7u3oMk7c8l2ng__NDL7Qp0').trim(),
+      table: 'club_sync_rooms',
+      roomId: String(window.SUPABASE_ROOM_ID || window.CLOUD_DOC_ID || 'pydt-diabolo-shared-room').trim(),
+    };
+
     const FALLBACK_DEFAULT_DATA = {
       settings: {
         baseScore: 100,
@@ -2015,26 +1995,33 @@
       return window.Store;
     }
 
-    const RELAY_NODES = [
-      { id: 'ntfy', baseUrl: 'https://ntfy.sh' },
-      { id: 'kvdb', prefix: 'https://kvdb.io/pydtDiaboloSyncRoom01/' },
-      { id: 'keyvalue', prefix: 'https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/' },
-    ];
-    let relayPollTimer = null;
-    let lastSyncedSignature = '';
-    let activeRelayNodeIndex = 0;
-
-    function getNtfyTopic(roomKey) {
-      const clean = String(roomKey || 'pydt-diabolo-shared-room').replace(/[^a-zA-Z0-9_-]/g, '-');
-      return `pydt-diabolo-room-${clean}`;
+    function hasValidSupabaseConfig() {
+      return (
+        /^https?:\/\//i.test(SUPABASE_CONFIG.url) &&
+        !SUPABASE_CONFIG.url.includes('YOUR_SUPABASE_PROJECT_URL') &&
+        Boolean(SUPABASE_CONFIG.anonKey) &&
+        !SUPABASE_CONFIG.anonKey.includes('YOUR_SUPABASE_ANON_PUBLIC_KEY')
+      );
     }
+
+    function getSupabaseHeaders(extraHeaders = {}) {
+      return {
+        apikey: SUPABASE_CONFIG.anonKey,
+        Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
+        'Content-Type': 'application/json',
+        ...extraHeaders,
+      };
+    }
+
+    let lastSyncedSignature = '';
+    let pollTimer = null;
 
     function updateSyncBadge(status) {
       const badge = document.getElementById('cloud-sync-badge');
       if (!badge) return;
       if (status === 'connected') {
         badge.className = 'inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800';
-        badge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>多机实时已同步';
+        badge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Supabase 已同步';
       } else if (status === 'syncing') {
         badge.className = 'inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold text-sky-800';
         badge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-sky-500 animate-pulse"></span>同步中...';
@@ -2068,137 +2055,92 @@
       return true;
     }
 
-    async function pushToRelayNode(nodeIdx, roomKey, payloadStr) {
-      if (nodeIdx === 0) {
-        const res = await fetch(`${RELAY_NODES[0].baseUrl}/${encodeURIComponent(getNtfyTopic(roomKey))}`, {
-          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: payloadStr,
-        });
-        if (!res.ok) throw new Error('ntfy POST ' + res.status);
-        return true;
+    async function pushToSupabase(data) {
+      const baseUrl = SUPABASE_CONFIG.url.replace(/\/+$/, '');
+      const endpoint = `${baseUrl}/rest/v1/${SUPABASE_CONFIG.table}?on_conflict=room_id`;
+      const row = {
+        room_id: SUPABASE_CONFIG.roomId,
+        payload: data,
+        updated_at: new Date().toISOString(),
+      };
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: getSupabaseHeaders({
+          Prefer: 'resolution=merge-duplicates,return=minimal',
+        }),
+        body: JSON.stringify(row),
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Supabase 写入失败 (${res.status}): ${errText}`);
       }
-      if (nodeIdx === 1) {
-        const res = await fetch(`${RELAY_NODES[1].prefix}${encodeURIComponent(roomKey)}`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payloadStr,
-        });
-        if (!res.ok) throw new Error('KVDB POST ' + res.status);
-        return true;
-      }
-      if (nodeIdx === 2) {
-        const bucket = 'pydtDiaboloBucket01';
-        const res = await fetch(`https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/${bucket}/${encodeURIComponent(roomKey)}/${encodeURIComponent(payloadStr)}`, { method: 'POST' });
-        if (!res.ok) throw new Error('KeyVal POST ' + res.status);
-        return true;
-      }
-      throw new Error('No writable relay');
     }
 
-    async function pullFromRelayNode(nodeIdx, roomKey) {
-      if (nodeIdx === 0) {
-        const res = await fetch(`${RELAY_NODES[0].baseUrl}/${encodeURIComponent(getNtfyTopic(roomKey))}/json?poll=1&since=all&_=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('ntfy GET ' + res.status);
-        const rawText = await res.text();
-        if (!rawText.trim()) return null;
-        const lines = rawText.trim().split('\n');
-        for (let i = lines.length - 1; i >= 0; i--) {
-          try {
-            const evt = JSON.parse(lines[i]);
-            if (evt && evt.event === 'message' && typeof evt.message === 'string') {
-              const parsedMsg = JSON.parse(evt.message);
-              if (parsedMsg && typeof parsedMsg === 'object') return parsedMsg;
-            }
-          } catch (_) {}
-        }
-        return null;
+    async function pullFromSupabase() {
+      const baseUrl = SUPABASE_CONFIG.url.replace(/\/+$/, '');
+      const query = `room_id=eq.${encodeURIComponent(SUPABASE_CONFIG.roomId)}&select=payload,updated_at&limit=1`;
+      const endpoint = `${baseUrl}/rest/v1/${SUPABASE_CONFIG.table}?${query}`;
+      const res = await fetch(endpoint, {
+        method: 'GET',
+        headers: getSupabaseHeaders(),
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Supabase 读取失败 (${res.status}): ${errText}`);
       }
-      if (nodeIdx === 1) {
-        const res = await fetch(`${RELAY_NODES[1].prefix}${encodeURIComponent(roomKey)}?_=${Date.now()}`, { cache: 'no-store' });
-        if (res.status === 404) return null;
-        if (!res.ok) throw new Error('KVDB GET ' + res.status);
-        const text = await res.text();
-        return text ? JSON.parse(text) : null;
-      }
-      if (nodeIdx === 2) {
-        const bucket = 'pydtDiaboloBucket01';
-        const res = await fetch(`https://keyvalue.immanuel.co/api/KeyVal/GetValue/${bucket}/${encodeURIComponent(roomKey)}?_=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('KeyVal GET ' + res.status);
-        let rawText = await res.text();
-        if (!rawText || rawText === 'null') return null;
-        if (rawText.startsWith('"') && rawText.endsWith('"')) rawText = JSON.parse(rawText);
-        return typeof rawText === 'string' ? JSON.parse(rawText) : rawText;
-      }
-      return null;
+      const rows = await res.json();
+      if (!Array.isArray(rows) || !rows.length) return null;
+      return rows[0]?.payload || null;
     }
 
-    function startSharedRoomSync(roomId) {
+    async function initSupabaseSync() {
       const store = ensureStoreReady();
-      const roomKey = String(roomId || 'pydt-diabolo-shared-room').trim() || 'pydt-diabolo-shared-room';
-
-      // 优先建立 SSE 实时监听（ntfy.sh），另一台手机发送后秒收
-      if (typeof EventSource !== 'undefined') {
-        try {
-          const es = new EventSource(`${RELAY_NODES[0].baseUrl}/${encodeURIComponent(getNtfyTopic(roomKey))}/sse`);
-          es.onopen = () => updateSyncBadge('connected');
-          es.onmessage = (ev) => {
-            try {
-              const evt = JSON.parse(ev.data);
-              if (evt && evt.event === 'message' && typeof evt.message === 'string') {
-                const parsedMsg = JSON.parse(evt.message);
-                if (parsedMsg && typeof parsedMsg === 'object') {
-                  applyRemotePayload(parsedMsg);
-                  updateSyncBadge('connected');
-                }
-              }
-            } catch (_) {}
-          };
-        } catch (_) {}
+      if (!hasValidSupabaseConfig()) {
+        updateSyncBadge('offline');
+        return;
       }
 
       store.cloudSaveFn = async (data) => {
         const payloadStr = JSON.stringify(data);
         updateSyncBadge('syncing');
-        const order = [activeRelayNodeIndex, ...[0, 1, 2].filter((i) => i !== activeRelayNodeIndex)];
-        let pushedAny = false;
-        for (const idx of order) {
-          try {
-            await pushToRelayNode(idx, roomKey, payloadStr);
-            activeRelayNodeIndex = idx;
-            pushedAny = true;
-            break;
-          } catch (_) {}
-        }
-        if (pushedAny) {
+        try {
+          await pushToSupabase(data);
           lastSyncedSignature = payloadStr;
           updateSyncBadge('connected');
-        } else {
+        } catch (err) {
+          console.error(err);
+          updateSyncBadge('offline');
+          throw err;
+        }
+      };
+
+      const syncOnce = async () => {
+        try {
+          const remotePayload = await pullFromSupabase();
+          if (remotePayload && typeof remotePayload === 'object') {
+            applyRemotePayload(remotePayload);
+            updateSyncBadge('connected');
+          } else {
+            await pushToSupabase(store.data);
+            lastSyncedSignature = JSON.stringify(store.data);
+            updateSyncBadge('connected');
+          }
+        } catch (err) {
+          console.error(err);
           updateSyncBadge('offline');
         }
       };
 
-      const pullRoomState = async () => {
-        const order = [activeRelayNodeIndex, ...[0, 1, 2].filter((i) => i !== activeRelayNodeIndex)];
-        for (const idx of order) {
-          try {
-            const parsed = await pullFromRelayNode(idx, roomKey);
-            if (parsed && typeof parsed === 'object') {
-              activeRelayNodeIndex = idx;
-              applyRemotePayload(parsed);
-              updateSyncBadge('connected');
-              return;
-            }
-          } catch (_) {}
-        }
-        if (!lastSyncedSignature && typeof store.cloudSaveFn === 'function') {
-          try { await store.cloudSaveFn(store.data); } catch (_) { updateSyncBadge('offline'); }
-        }
-      };
-
-      pullRoomState();
-      if (relayPollTimer) clearInterval(relayPollTimer);
-      relayPollTimer = setInterval(pullRoomState, 5000);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) pullRoomState(); });
+      await syncOnce();
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(syncOnce, 4000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) syncOnce();
+      });
     }
 
-    startSharedRoomSync(window.CLOUD_DOC_ID || 'pydt-diabolo-shared-room');
+    initSupabaseSync();
   </script>
 </body>
 </html>
