@@ -1,3 +1,1656 @@
+
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+
+<head>
+
+<meta charset="UTF-8" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<title>扯铃社出缺席与分数管理系统</title>
+
+<!-- 引入 Inter 与中文字体，搭配 Tailwind CSS 实现清爽白蓝界面 -->
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+<script>
+
+tailwind.config = {
+
+theme: {
+
+extend: {
+
+fontFamily: {
+
+sans: ['Inter', 'Noto Sans SC', 'system-ui', 'sans-serif'],
+
+},
+
+},
+
+},
+
+};
+
+</script>
+
+<style>
+
+/* 白配暗蓝高级感主题 + bg.jpg 全屏模糊背景 */
+
+body {
+
+background-color: #0b162c;
+
+color: #0f172a;
+
+min-height: 100vh;
+
+position: relative;
+
+overflow-x: hidden;
+
+}
+
+/* 全屏模糊 Logo 背景层：降低模糊度，让背景图案更清晰可见 */
+
+body::before {
+
+content: '';
+
+position: fixed;
+
+inset: -16px;
+
+z-index: -2;
+
+background-image: url('bg.jpg');
+
+background-size: cover;
+
+background-position: center;
+
+background-repeat: no-repeat;
+
+filter: blur(8px) saturate(1.08);
+
+transform: scale(1.04);
+
+}
+
+/* 柔和的暗蓝半透明遮罩：大幅调低不透明度，让背景图透出来 */
+
+body::after {
+
+content: '';
+
+position: fixed;
+
+inset: 0;
+
+z-index: -1;
+
+background:
+
+radial-gradient(circle at top right, rgba(30, 58, 138, 0.18), transparent 55%),
+
+linear-gradient(180deg, rgba(15, 23, 42, 0.25) 0%, rgba(15, 23, 42, 0.38) 100%);
+
+}
+
+/* 高透磨砂玻璃卡片 */
+
+.glass-card {
+
+background: rgba(255, 255, 255, 0.58);
+
+backdrop-filter: blur(12px);
+
+-webkit-backdrop-filter: blur(12px);
+
+border: 1px solid rgba(255, 255, 255, 0.55);
+
+box-shadow: 0 18px 42px rgba(2, 6, 23, 0.22);
+
+}
+
+/* 统一暗蓝主色与白底清晰文字 */
+
+.glass-card .text-blue-950,
+
+.glass-card .text-blue-900,
+
+.glass-card .text-slate-800 {
+
+color: #0f172a;
+
+}
+
+.glass-card .text-slate-700,
+
+.glass-card .text-slate-600 {
+
+color: #334155;
+
+}
+
+.glass-card .text-slate-500,
+
+.glass-card .text-slate-400 {
+
+color: #64748b;
+
+}
+
+.glass-card .border-blue-100,
+
+.glass-card .border-blue-200 {
+
+border-color: rgba(30, 58, 138, 0.16);
+
+}
+
+.glass-card .bg-white,
+
+.glass-card input,
+
+.glass-card select,
+
+.glass-card textarea {
+
+background-color: rgba(248, 250, 252, 0.72);
+
+color: #0f172a;
+
+border-color: rgba(30, 58, 138, 0.22);
+
+}
+
+.glass-card input:focus,
+
+.glass-card select:focus,
+
+.glass-card textarea:focus {
+
+background-color: rgba(255, 255, 255, 0.92);
+
+border-color: #1e3a8a;
+
+}
+
+.glass-card .bg-blue-50,
+
+.glass-card .bg-blue-50\/40,
+
+.glass-card .bg-blue-50\/50 {
+
+background-color: rgba(241, 245, 249, 0.62);
+
+}
+
+.glass-card input:focus,
+
+.glass-card select:focus,
+
+.glass-card textarea:focus {
+
+background-color: #ffffff;
+
+border-color: #1e3a8a;
+
+}
+
+.glass-card .bg-blue-50,
+
+.glass-card .bg-blue-50\/40,
+
+.glass-card .bg-blue-50\/50 {
+
+background-color: rgba(241, 245, 249, 0.85);
+
+}
+
+.glass-card .text-blue-700,
+
+.glass-card .text-blue-800 {
+
+color: #1e3a8a;
+
+}
+
+.glass-card .bg-blue-600,
+
+.glass-card .from-blue-600 {
+
+background-color: #0f172a;
+
+background-image: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+
+color: #ffffff;
+
+}
+
+.glass-card .hover\:bg-blue-700:hover,
+
+.glass-card .hover\:from-blue-700:hover {
+
+background-color: #172554;
+
+background-image: linear-gradient(135deg, #1d4ed8 0%, #172554 100%);
+
+}
+
+.custom-scroll::-webkit-scrollbar {
+
+width: 6px;
+
+height: 6px;
+
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+
+background: #1e3a8a;
+
+border-radius: 9999px;
+
+}
+
+.custom-scroll::-webkit-scrollbar-track {
+
+background: rgba(15, 23, 42, 0.06);
+
+}
+
+</style>
+
+</head>
+
+<body class="antialiased selection:bg-blue-900/20 selection:text-blue-950">
+
+<!-- 顶部导航栏 -->
+
+<header class="sticky top-0 z-30 border-b border-white/30 bg-white/55 backdrop-blur-xl shadow-sm">
+
+<div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+
+<!-- 左侧社团 Logo 与名称（使用 bg.jpg 并提供 fallback） -->
+
+<div class="flex items-center gap-3 min-w-0">
+
+<div class="relative h-11 w-11 shrink-0 overflow-hidden rounded-2xl border border-slate-900/15 bg-slate-900 shadow-sm">
+
+<img
+
+src="bg.jpg"
+
+alt="扯铃社标志"
+
+class="h-full w-full object-cover"
+
+onerror="this.onerror=null;this.src='https://placehold.co/96x96/0f172a/ffffff?text=%E6%89%AF%E9%93%83';"
+
+/>
+
+</div>
+
+<div class="min-w-0">
+
+<div class="flex items-center gap-2">
+
+<h1 class="truncate text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
+
+扯铃社出缺席与分数系统
+
+</h1>
+
+<span class="hidden sm:inline-flex items-center rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+
+白配暗蓝
+
+</span>
+
+<span id="cloud-sync-badge" class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+
+<span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+
+正在连接同步...
+
+</span>
+
+</div>
+
+<p class="truncate text-xs text-slate-500">
+
+请假申报 · 缺席登记 · 独立审批 · 分数查询
+
+</p>
+
+</div>
+
+</div>
+
+
+
+<!-- 右侧角色切换与管理层入口 -->
+
+<div class="flex items-center gap-2 sm:gap-2.5">
+
+<button
+
+type="button"
+
+id="btn-view-member"
+
+onclick="switchTopMode('member')"
+
+class="rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-900 text-white shadow-sm hover:bg-blue-950"
+
+>
+
+团员端
+
+</button>
+
+
+
+<div id="mgmt-header-actions" class="flex items-center gap-2">
+
+<button
+
+type="button"
+
+id="btn-open-mgmt-login"
+
+onclick="openMgmtLoginModal()"
+
+class="rounded-xl border border-slate-900/20 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-900 transition hover:bg-slate-100 cursor-pointer"
+
+>
+
+管理层入口
+
+</button>
+
+<button
+
+type="button"
+
+id="btn-mgmt-logout"
+
+onclick="logoutMgmt()"
+
+class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs sm:text-sm font-bold text-rose-700 transition hover:bg-rose-100 cursor-pointer"
+
+>
+
+退出登录
+
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+</header>
+
+
+
+<!-- 顶部提示横幅区域 -->
+
+<div id="global-banner" class="mx-auto max-w-6xl px-4 pt-3 sm:px-6 hidden">
+
+<div id="global-banner-inner" class="flex items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-xs sm:text-sm font-medium shadow-sm">
+
+<span id="global-banner-text"></span>
+
+<button type="button" onclick="hideBanner()" class="text-xs font-bold opacity-70 hover:opacity-100 cursor-pointer">✕</button>
+
+</div>
+
+</div>
+
+
+
+<!-- 主体容器 -->
+
+<main class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+
+<!-- ==================== 团员端视图 ==================== -->
+
+<section id="member-section" class="space-y-6">
+
+<!-- 团员端功能 Tabs -->
+
+<div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/55 backdrop-blur-xl p-2 border border-white/50 shadow-lg">
+
+<div class="flex flex-wrap gap-1.5">
+
+<button
+
+type="button"
+
+id="mtab-apply"
+
+onclick="switchMemberTab('apply')"
+
+class="rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-900 text-white shadow-sm"
+
+>
+
+提交请假申请
+
+</button>
+
+<button
+
+type="button"
+
+id="mtab-records"
+
+onclick="switchMemberTab('records')"
+
+class="rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+
+>
+
+我的请假记录
+
+</button>
+
+<button
+
+type="button"
+
+id="mtab-scores"
+
+onclick="switchMemberTab('scores')"
+
+class="rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+
+>
+
+团员分数查询
+
+</button>
+
+</div>
+
+<div class="px-2 text-xs text-slate-500">
+
+基准分：<strong id="member-base-score-badge" class="text-slate-900 font-extrabold">100</strong> 分
+
+</div>
+
+</div>
+
+
+
+<!-- Tab 1: 提交请假申请 -->
+
+<div id="mpanel-apply" class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+
+<!-- 左侧表单 -->
+
+<form
+
+id="leave-application-form"
+
+onsubmit="handleLeaveFormSubmit(event)"
+
+class="glass-card rounded-3xl p-5 sm:p-7 shadow-sm lg:col-span-7 space-y-5"
+
+>
+
+<div class="border-b border-blue-100 pb-4">
+
+<h2 class="text-lg font-extrabold text-blue-950">填写请假申请单</h2>
+
+<p class="mt-1 text-xs sm:text-sm text-slate-500">
+
+输入名字首字即可弹出匹配名册选项，点选后自动带出班级与学号；请上传请假证明照片。
+
+</p>
+
+</div>
+
+
+
+<!-- 姓名与自动联想 -->
+
+<div class="relative">
+
+<label for="leave-name" class="mb-1.5 block text-xs sm:text-sm font-bold text-slate-700">
+
+团员姓名 <span class="text-rose-500">*</span>
+
+</label>
+
+<input
+
+type="text"
+
+id="leave-name"
+
+autocomplete="off"
+
+placeholder="例如：输入 陈 或 陈明轩..."
+
+oninput="handleNameAutocomplete()"
+
+onfocus="handleNameAutocomplete()"
+
+class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+
+required
+
+/>
+
+<!-- 名册自动匹配下拉框 -->
+
+<div
+
+id="name-autocomplete-list"
+
+class="hidden absolute left-0 right-0 top-full z-20 mt-1 max-h-52 overflow-y-auto custom-scroll rounded-2xl border border-blue-200 bg-white shadow-lg divide-y divide-blue-50"
+
+></div>
+
+</div>
+
+
+
+<!-- 班级与学号 -->
+
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+<div>
+
+<label for="leave-class" class="mb-1.5 block text-xs sm:text-sm font-bold text-slate-700">
+
+班级 <span class="text-rose-500">*</span>
+
+</label>
+
+<select
+
+id="leave-class"
+
+class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+
+required
+
+>
+
+<option value="">请选择班级</option>
+
+</select>
+
+</div>
+
+<div>
+
+<label for="leave-student-id" class="mb-1.5 block text-xs sm:text-sm font-bold text-slate-700">
+
+学号 <span class="text-rose-500">*</span>
+
+</label>
+
+<input
+
+type="text"
+
+id="leave-student-id"
+
+placeholder="例如：20260101"
+
+class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+
+required
+
+/>
+
+</div>
+
+</div>
+
+
+
+<!-- 请假日期与请假类别 -->
+
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+<div>
+
+<label for="leave-date" class="mb-1.5 block text-xs sm:text-sm font-bold text-slate-700">
+
+请假日期 <span class="text-rose-500">*</span>
+
+</label>
+
+<input
+
+type="date"
+
+id="leave-date"
+
+class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+
+required
+
+/>
+
+</div>
+
+<div>
+
+<label for="leave-type" class="mb-1.5 block text-xs sm:text-sm font-bold text-slate-700">
+
+请的什么假 <span class="text-rose-500">*</span>
+
+</label>
+
+<select
+
+id="leave-type"
+
+class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+
+required
+
+>
+
+<option value="病假">病假</option>
+
+<option value="事假">事假</option>
+
+<option value="公假">公假</option>
+
+<option value="补习/校内活动假">补习/校内活动假</option>
+
+<option value="其他假别">其他假别</option>
+
+</select>
+
+</div>
+
+</div>
+
+
+
+<!-- 请假事由/补充说明 -->
+
+<div>
+
+<label for="leave-reason" class="mb-1.5 block text-xs sm:text-sm font-bold text-slate-700">
+
+请假说明 / 备注
+
+</label>
+
+<textarea
+
+id="leave-reason"
+
+rows="3"
+
+placeholder="可补充症状、行程或时间段说明..."
+
+class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+
+></textarea>
+
+</div>
+
+
+
+<!-- 拍照或选图上传证明单 -->
+
+<div>
+
+<label class="mb-1.5 block text-xs sm:text-sm font-bold text-slate-700">
+
+证明单照片（支持拍照或相册选图）
+
+</label>
+
+<div class="flex flex-wrap items-center gap-2.5">
+
+<!-- 选项 1：拍照 -->
+
+<label class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-blue-800 transition hover:bg-blue-100">
+
+<span>📷 拍照</span>
+
+<input
+
+type="file"
+
+id="leave-proof-camera-input"
+
+accept="image/*"
+
+capture="environment"
+
+multiple
+
+onchange="handleProofFilesChange(event)"
+
+class="hidden"
+
+/>
+
+</label>
+
+<!-- 选项 2：相册选择照片 -->
+
+<label class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-sky-800 transition hover:bg-sky-100">
+
+<span>🖼️ 相册选择照片</span>
+
+<input
+
+type="file"
+
+id="leave-proof-gallery-input"
+
+accept="image/*"
+
+multiple
+
+onchange="handleProofFilesChange(event)"
+
+class="hidden"
+
+/>
+
+</label>
+
+<button
+
+type="button"
+
+onclick="clearPendingProofs()"
+
+class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+
+>
+
+清空已选照片
+
+</button>
+
+</div>
+
+<div id="leave-proof-preview" class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3"></div>
+
+</div>
+
+
+
+<!-- 提交按钮 -->
+
+<div class="pt-2">
+
+<button
+
+type="submit"
+
+class="w-full rounded-2xl bg-gradient-to-r from-blue-600 to-sky-600 px-5 py-3 text-sm font-extrabold text-white shadow-md shadow-blue-200 transition hover:from-blue-700 hover:to-sky-700 cursor-pointer"
+
+>
+
+提交请假申请
+
+</button>
+
+</div>
+
+</form>
+
+</div>
+
+
+
+<!-- Tab 2: 我的请假记录 -->
+
+<div id="mpanel-records" class="hidden space-y-4">
+
+<div class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm">
+
+<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-blue-100 pb-4">
+
+<div>
+
+<h2 class="text-lg font-extrabold text-blue-950">我的请假记录</h2>
+
+<p class="text-xs sm:text-sm text-slate-500">
+
+点击任意记录的<strong>日期那一栏</strong>（或右侧 <span class="font-bold text-blue-700">›</span> 箭头），即可弹出当天提交的完整请假表格。
+
+</p>
+
+</div>
+
+<div class="w-full sm:w-64">
+
+<input
+
+type="text"
+
+id="member-record-filter"
+
+oninput="renderMemberRecords()"
+
+placeholder="按姓名、班级或学号筛选..."
+
+class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-blue-500"
+
+/>
+
+</div>
+
+</div>
+
+
+
+<div id="member-records-list" class="mt-4 space-y-3"></div>
+
+</div>
+
+</div>
+
+
+
+<!-- Tab 3: 团员分数查询 -->
+
+<div id="mpanel-scores" class="hidden space-y-4">
+
+<div class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm">
+
+<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-blue-100 pb-4">
+
+<div>
+
+<h2 class="text-lg font-extrabold text-blue-950">团员分数查询</h2>
+
+<p class="text-xs sm:text-sm text-slate-500">
+
+完整展示名册与有记录团员的得分情况；点击明细中的<strong>日期</strong>即可弹出当天请假/扣分表格。
+
+</p>
+
+</div>
+
+<div class="flex flex-wrap gap-2">
+
+<input
+
+type="text"
+
+id="score-search-input"
+
+oninput="renderMemberScores()"
+
+placeholder="搜索姓名、班级或学号..."
+
+class="w-full sm:w-56 rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-blue-500"
+
+/>
+
+<select
+
+id="score-class-filter"
+
+onchange="renderMemberScores()"
+
+class="rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs sm:text-sm outline-none focus:border-blue-500"
+
+>
+
+<option value="">全部班级</option>
+
+</select>
+
+</div>
+
+</div>
+
+
+
+<div id="member-scores-list" class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2"></div>
+
+</div>
+
+</div>
+
+</section>
+
+
+
+<!-- ==================== 管理层工作台视图 ==================== -->
+
+<section id="mgmt-section" class="hidden space-y-6">
+
+<!-- 顶部身份栏 -->
+
+<div class="glass-card flex flex-wrap items-center justify-between gap-3 rounded-3xl p-5 shadow-sm">
+
+<div>
+
+<div class="flex items-center gap-2">
+
+<h2 id="mgmt-role-heading" class="text-lg font-extrabold text-blue-950">管理层工作台</h2>
+
+<span id="mgmt-role-badge" class="rounded-full bg-blue-100 px-3 py-0.5 text-xs font-bold text-blue-800"></span>
+
+</div>
+
+<p class="mt-1 text-xs sm:text-sm text-slate-500">
+
+进行请假审核（需输入批准人姓名与独立审批密码）、无故缺席登记以及维护社团名册。
+
+</p>
+
+</div>
+
+
+
+<!-- 工作台导航 Tabs + 统计表按钮（主席团设置仅在主席团身份下动态生成） -->
+
+<div id="mgmt-nav-tabs" class="flex flex-wrap items-center gap-1.5">
+
+<button
+
+type="button"
+
+id="gtab-review"
+
+onclick="switchMgmtTab('review')"
+
+class="rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold transition cursor-pointer bg-blue-600 text-white"
+
+>
+
+请假审核
+
+</button>
+
+<button
+
+type="button"
+
+id="gtab-absent"
+
+onclick="switchMgmtTab('absent')"
+
+class="rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:bg-blue-50"
+
+>
+
+无故缺席
+
+</button>
+
+<button
+
+type="button"
+
+id="gtab-roster"
+
+onclick="switchMgmtTab('roster')"
+
+class="rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:bg-blue-50"
+
+>
+
+社团名册
+
+</button>
+
+<button
+
+type="button"
+
+id="btn-open-stats-table"
+
+onclick="openAttendanceStatsModal()"
+
+class="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs sm:text-sm font-bold text-blue-800 transition hover:bg-blue-100 cursor-pointer"
+
+>
+
+📊 统计表
+
+</button>
+
+</div>
+
+</div>
+
+
+
+<!-- 管理层 Tab 1: 请假审核（已移除“已驳回”筛选与状态） -->
+
+<div id="gpanel-review" class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+
+<div class="flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 pb-4">
+
+<div>
+
+<h3 class="text-base font-extrabold text-blue-950">请假单审核队列</h3>
+
+<p class="text-xs text-slate-500">点击「批准」时，需由文书或主席团输入本人姓名与独立审批密码。</p>
+
+</div>
+
+<div class="flex items-center gap-1.5">
+
+<button
+
+type="button"
+
+id="filter-all"
+
+onclick="setReviewFilter('all')"
+
+class="rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer bg-blue-600 text-white"
+
+>
+
+全部
+
+</button>
+
+<button
+
+type="button"
+
+id="filter-pending"
+
+onclick="setReviewFilter('pending')"
+
+class="rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer bg-slate-100 text-slate-700 hover:bg-blue-50"
+
+>
+
+待审核
+
+</button>
+
+<button
+
+type="button"
+
+id="filter-approved"
+
+onclick="setReviewFilter('approved')"
+
+class="rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer bg-slate-100 text-slate-700 hover:bg-blue-50"
+
+>
+
+已批准
+
+</button>
+
+</div>
+
+</div>
+
+
+
+<div id="mgmt-review-list" class="space-y-3"></div>
+
+</div>
+
+
+
+<!-- 管理层 Tab 2: 无故缺席 -->
+
+<div id="gpanel-absent" class="hidden grid grid-cols-1 gap-6 lg:grid-cols-12">
+
+<form
+
+id="absent-record-form"
+
+onsubmit="handleAbsentFormSubmit(event)"
+
+class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm lg:col-span-5 space-y-4"
+
+>
+
+<h3 class="text-base font-extrabold text-blue-950 border-b border-blue-100 pb-3">无故缺席登记</h3>
+
+
+
+<div>
+
+<label for="absent-name" class="mb-1 block text-xs font-bold text-slate-700">团员姓名 *</label>
+
+<input
+
+type="text"
+
+id="absent-name"
+
+placeholder="输入团员姓名"
+
+oninput="autofillAbsentByName()"
+
+class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-blue-500"
+
+required
+
+/>
+
+</div>
+
+
+
+<div class="grid grid-cols-2 gap-3">
+
+<div>
+
+<label for="absent-class" class="mb-1 block text-xs font-bold text-slate-700">班级 *</label>
+
+<select
+
+id="absent-class"
+
+class="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
+
+required
+
+>
+
+<option value="">选择班级</option>
+
+</select>
+
+</div>
+
+<div>
+
+<label for="absent-student-id" class="mb-1 block text-xs font-bold text-slate-700">学号 *</label>
+
+<input
+
+type="text"
+
+id="absent-student-id"
+
+placeholder="学号"
+
+class="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
+
+required
+
+/>
+
+</div>
+
+</div>
+
+
+
+<div class="grid grid-cols-2 gap-3">
+
+<div>
+
+<label for="absent-date" class="mb-1 block text-xs font-bold text-slate-700">日期 *</label>
+
+<input
+
+type="date"
+
+id="absent-date"
+
+class="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
+
+required
+
+/>
+
+</div>
+
+<div>
+
+<label for="absent-points" class="mb-1 block text-xs font-bold text-rose-700">扣多少分 *</label>
+
+<input
+
+type="number"
+
+id="absent-points"
+
+min="1"
+
+max="100"
+
+value="5"
+
+class="w-full rounded-xl border-2 border-rose-200 bg-rose-50/40 px-3 py-2 text-base font-extrabold text-rose-700 outline-none focus:border-rose-500"
+
+required
+
+/>
+
+</div>
+
+</div>
+
+
+
+<div>
+
+<label for="absent-rule" class="mb-1 block text-xs font-bold text-slate-700">无故缺席事由 *</label>
+
+<input
+
+type="text"
+
+id="absent-rule"
+
+placeholder="例如：无故缺席集训、迟到未报备等"
+
+class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-blue-500"
+
+required
+
+/>
+
+</div>
+
+
+
+<button
+
+type="submit"
+
+class="w-full rounded-2xl bg-blue-600 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-blue-700 cursor-pointer"
+
+>
+
+确认登记无故缺席
+
+</button>
+
+</form>
+
+
+
+<div class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm lg:col-span-7 space-y-3">
+
+<h3 class="text-base font-extrabold text-blue-950 border-b border-blue-100 pb-3">已登记无故缺席列表</h3>
+
+<div id="mgmt-absent-list" class="space-y-2.5 max-h-[460px] overflow-y-auto custom-scroll"></div>
+
+</div>
+
+</div>
+
+
+
+<!-- 管理层 Tab 3: 社团名册 -->
+
+<div id="gpanel-roster" class="hidden grid grid-cols-1 gap-6 lg:grid-cols-12">
+
+<form
+
+id="roster-add-form"
+
+onsubmit="handleAddRosterMember(event)"
+
+class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm lg:col-span-4 space-y-4"
+
+>
+
+<h3 class="text-base font-extrabold text-blue-950 border-b border-blue-100 pb-3">新增名册团员</h3>
+
+<div>
+
+<label for="roster-name" class="mb-1 block text-xs font-bold text-slate-700">姓名 *</label>
+
+<input
+
+type="text"
+
+id="roster-name"
+
+placeholder="输入团员姓名"
+
+class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-blue-500"
+
+required
+
+/>
+
+</div>
+
+<div>
+
+<label for="roster-class" class="mb-1 block text-xs font-bold text-slate-700">班级 *</label>
+
+<select
+
+id="roster-class"
+
+class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-blue-500"
+
+required
+
+>
+
+<option value="">选择班级</option>
+
+</select>
+
+</div>
+
+<div>
+
+<label for="roster-sid" class="mb-1 block text-xs font-bold text-slate-700">学号 *</label>
+
+<input
+
+type="text"
+
+id="roster-sid"
+
+placeholder="输入学号"
+
+class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-blue-500"
+
+required
+
+/>
+
+</div>
+
+<button
+
+type="submit"
+
+class="w-full rounded-2xl bg-blue-600 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-blue-700 cursor-pointer"
+
+>
+
+加入名册
+
+</button>
+
+</form>
+
+
+
+<div class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm lg:col-span-8 space-y-3">
+
+<div class="flex items-center justify-between border-b border-blue-100 pb-3">
+
+<h3 class="text-base font-extrabold text-blue-950">现有名册列表</h3>
+
+<span id="roster-count-badge" class="text-xs font-bold text-blue-700">0 人</span>
+
+</div>
+
+<div id="mgmt-roster-list" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 max-h-[460px] overflow-y-auto custom-scroll"></div>
+
+</div>
+
+</div>
+
+
+
+<!-- 主席团专属面板（仅主席团登录时显示与渲染） -->
+
+<div id="gpanel-presidium" class="hidden glass-card rounded-3xl p-5 sm:p-6 shadow-sm space-y-6">
+
+<div class="border-b border-blue-100 pb-4">
+
+<h3 class="text-lg font-extrabold text-blue-950">主席团设置</h3>
+
+<p class="text-xs sm:text-sm text-slate-500">
+
+仅主席团可见：管理基准分、管理层登录密码，以及每位文书/主席团成员的独立姓名与审批密码。
+
+</p>
+
+</div>
+
+
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+
+<!-- 基准分与登录密码设置 -->
+
+<div class="rounded-2xl border border-blue-100 bg-blue-50/40 p-4 sm:p-5 space-y-4">
+
+<h4 class="text-sm font-extrabold text-blue-900">基础分数与登录密码</h4>
+
+<div>
+
+<label for="setting-base-score" class="mb-1 block text-xs font-bold text-slate-700">团员初始基准分</label>
+
+<input
+
+type="number"
+
+id="setting-base-score"
+
+min="1"
+
+max="500"
+
+class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-blue-500"
+
+/>
+
+</div>
+
+<div>
+
+<label for="setting-secretary-pass" class="mb-1 block text-xs font-bold text-slate-700">文书组入口密码</label>
+
+<input
+
+type="text"
+
+id="setting-secretary-pass"
+
+class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-blue-500"
+
+/>
+
+</div>
+
+<div>
+
+<label for="setting-presidium-pass" class="mb-1 block text-xs font-bold text-slate-700">主席团入口密码</label>
+
+<input
+
+type="text"
+
+id="setting-presidium-pass"
+
+class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-blue-500"
+
+/>
+
+</div>
+
+<button
+
+type="button"
+
+onclick="savePresidiumBasicSettings()"
+
+class="rounded-xl bg-blue-600 px-4 py-2 text-xs sm:text-sm font-bold text-white hover:bg-blue-700 cursor-pointer"
+
+>
+
+保存基础设置
+
+</button>
+
+
+
+<!-- 某某假期扣多少分设定 -->
+
+<div class="border-t border-blue-200/80 pt-4 space-y-3">
+
+<div>
+
+<h5 class="text-sm font-extrabold text-blue-900">各类假期扣分规则设定</h5>
+
+<p class="text-xs text-slate-500">设定「某某假期扣多少分」，批准该假别时将自动按设定分值扣分。</p>
+
+</div>
+
+
+
+<form onsubmit="handleAddLeaveRule(event)" class="flex flex-col gap-2 sm:flex-row">
+
+<input
+
+type="text"
+
+id="leave-rule-type-input"
+
+placeholder="假别名称，例如：事假、病假"
+
+class="flex-1 rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs sm:text-sm outline-none focus:border-blue-500"
+
+required
+
+/>
+
+<input
+
+type="number"
+
+id="leave-rule-points-input"
+
+min="0"
+
+max="100"
+
+placeholder="扣分分值"
+
+class="w-full sm:w-28 rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs sm:text-sm font-bold outline-none focus:border-blue-500"
+
+required
+
+/>
+
+<button
+
+type="submit"
+
+class="shrink-0 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-blue-700 cursor-pointer"
+
+>
+
+添加假别扣分
+
+</button>
+
+</form>
+
+你粘贴的 HTML 代码在底部被截断了（停在 <!-- 主席团专属面板 --> 里的 添加假别扣分 按钮处），还没有包含完整的弹窗（Modal）HTML 以及所有的 <script> JavaScript 逻辑。
+
+你可以告诉我你想让我帮你做什么：
+
+补全代码：继续写出剩余的 HTML（如审批密码弹窗、统计表弹窗、请假详情弹窗）和完整的 JavaScript 逻辑（包含本地存储、名册联想、图片上传预览、审批扣分等）。
+
+修复或优化现有界面：例如调整现在的「白配暗蓝」磨砂玻璃样式、移动端排版、或修复里面重复的 CSS 规则（你的 <style> 里 .glass-card input:focus 等几段规则写了两遍）。
+
+继续粘贴：把你剩下的 HTML/JS 代码发给我，我再帮你检查或修改。
+
+这个是我做的一个网页里面是一个代码，我现在需要你帮我想办法让他多台手机可以相互连通，A手机可以看到B手机所发送的消息，B手机也可以看到A手机的消息这样
+
+你的网页里其实已经写了一套多设备同步机制（通过 ntfy.sh 公共房间 + localStorage + 每 6 秒轮询 pullFromCloud），让手机 A 和手机 B 只要打开同一个网址且使用同一个同步房间号，就能互相看到提交的请假、审批和扣分记录。   
+index.html
+
+不过，这套现成方案在实际多台手机使用时，有几个容易踩坑的地方和更稳妥的升级方向：
+
+一、 为什么有时 A 手机和 B 手机没连上？
+必须走同一个可访问的 HTTPS 网址：如果只是用电脑的 localhost 或本地文件路径打开，另一台手机连不上；需要把 index.html（以及 bg.jpg）部署到托管网页的地方（例如 GitHub Pages、Vercel、Netlify 等），两台手机都访问同一个链接。
+
+房间号必须完全一致：代码里默认房间号是 pydt-diabolo-shared-room（对应 ntfy.sh 主题 pydt_pydt-diabolo-shared-room），如果某台手机在「主席团」里改了「同步房间号」，另一台手机也要改成一样的。
+
+公共消息中继的局限性：ntfy.sh 属于公共中继服务，存在消息体积限制、偶尔网络波动或被某些校园/运营商网络拦截的可能；而且如果多人同时操作，直接用 Store.updatedAt 整份覆盖可能会出现后发覆盖先发的情况。
+
+图片体积与同步速度：证明单照片虽然做了 720px 与 0.65 质量压缩，但如果附带照片较多，整份 JSON 变大后推送或轮询会变慢。
+
+
+index.html
+二、 让多台手机稳定互通的几个实用做法
+做法 1：先用现有方案跑通（最快，零后端成本）
+把 index.html 和 bg.jpg 放到同一个静态托管空间，生成公网 https:// 链接。
+
+A 手机和 B 手机分别打开该链接，点右上角「↻ 立即同步」，确认状态变成绿点「多机实时已同步」。
+
+在「主席团」里把同步房间号改成你们队专属的随机字符串（避免和别人撞名）。
+
+
+index.html
+做法 2：升级为专用云数据库（最推荐，适合长期使用）
+如果你希望多台手机读写更稳定、不怕公共中继抽风，可以把现在的 ntfy.sh 同步替换成云数据库 / 实时数据库（例如 Supabase、Firebase Realtime Database 或 Cloudflare Workers + KV/D1），核心思路是：
+
+每条「请假单」「无故缺席」「名册变动」作为独立记录存入云端，或按最新版本号读取；
+
+手机提交或审批后写入云端，其他手机通过实时监听或定时拉取更新界面。
+
+做法 3：只传“增量消息”或精简数据结构
+如果暂时不想接数据库，也可以把整份 Store 广播改成只推送单条变更（比如 type: 'new_leave'、type: 'approve_leave'、type: 'new_absence'），接收端合并进本地列表，这样数据包更小、更快，也更不容易互相覆盖。
+
+你想先按哪一种方式来改？我可以帮你直接修改 index.html 的同步代码（例如改成增量同步、接入某个免费云数据库，或者排查你现在打开时同步状态卡在哪里）。
+
+我需要你帮我处理一下，我会将你给我的最新代码发上GitHub，前提是不要更改里面的布局和设定等等
+
+Your HTML file is ready
+
+HTML 图标
+index-v2
+ HTML 
+我已为你处理好并生成了新文件 index-v2.html，完全没有改动你原来的界面布局、配色、功能、班级设定、默认账号密码和数据结构，只升级了底层的「多手机实时同步」逻辑：   
+index.html
+
+做了哪些关键升级？
+新增实时推送接收（SSE 长连接）：A 手机提交请假、审批或登记无故缺席后，B 手机不用傻等 6 秒轮询，而是通过 ntfy.sh 的实时通道秒收并自动刷新界面。
+
+智能合并、防止互相覆盖：以前是直接用 updatedAt 整份覆盖，现在改为按记录 id 自动合并（mergeArraysById），A 手机和 B 手机同时提交不同请假单时，两边的数据都会保留下来，不会谁覆盖谁。
+
+大图超限自动降级保底：如果某次上传的照片导致数据包太大、中继服务拒收，代码会自动回退为「先同步文字记录（不含大图）」，确保其他手机一定能第一时间看到请假和扣分记录，不会因为一张图卡住整个同步。
+
+上传到 GitHub 后的使用步骤
+下载上面的 index-v2.html，改名为 index.html，和你的 bg.jpg 一起上传到同一个 GitHub 仓库（开启 GitHub Pages）。
+
+A 手机和 B 手机打开同一个 GitHub Pages 网址（确保在「主席团」里的「同步房间号」保持一致，默认都是 pydt-diabolo-shared-room）。
+
+顶部状态显示绿点 「多机实时已连接 / 多机实时已同步」 后，两边就可以互通消息了。
+
+
+
+
+
+
+Gemini 不是真人。它的回答未必正确无误，请注意核查。
+
+正在分析
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -1003,22 +2656,111 @@
       return 'pydt_' + (room || DEFAULT_ROOM);
     }
 
+    // 合并两份数据的列表（按 id 去重，避免 A/B 手机同时提交互相覆盖）
+    function mergeArraysById(localArr, remoteArr, remoteNewer) {
+      const map = new Map();
+      const first = remoteNewer ? (localArr || []) : (remoteArr || []);
+      const second = remoteNewer ? (remoteArr || []) : (localArr || []);
+      first.forEach(item => { if (item && item.id) map.set(item.id, item); });
+      second.forEach(item => { if (item && item.id) map.set(item.id, item); });
+      return Array.from(map.values());
+    }
+
+    function mergeStores(localStore, remoteStore) {
+      const rTime = Number(remoteStore.updatedAt || 0);
+      const lTime = Number(localStore.updatedAt || 0);
+      const remoteNewer = rTime >= lTime;
+      const base = remoteNewer ? remoteStore : localStore;
+      return {
+        updatedAt: Math.max(lTime, rTime),
+        roomId: base.roomId || DEFAULT_ROOM,
+        unexcusedPts: base.unexcusedPts !== undefined ? base.unexcusedPts : 3,
+        leaveRules: mergeArraysById(localStore.leaveRules, remoteStore.leaveRules, remoteNewer),
+        approvers: mergeArraysById(localStore.approvers, remoteStore.approvers, remoteNewer),
+        members: mergeArraysById(localStore.members, remoteStore.members, remoteNewer),
+        leaves: mergeArraysById(localStore.leaves, remoteStore.leaves, remoteNewer)
+          .sort((a, b) => (b.date || '').localeCompare(a.date || '')),
+        absences: mergeArraysById(localStore.absences, remoteStore.absences, remoteNewer)
+          .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+      };
+    }
+
+    function applyStoreUpdate(remoteData) {
+      if (!remoteData || typeof remoteData !== 'object') return false;
+      const prevTime = Number(Store.updatedAt || 0);
+      const nextTime = Number(remoteData.updatedAt || 0);
+      const prevCount = (Store.leaves || []).length + (Store.absences || []).length;
+      const merged = mergeStores(Store, remoteData);
+      const nextCount = (merged.leaves || []).length + (merged.absences || []).length;
+      if (nextTime > prevTime || nextCount !== prevCount) {
+        Store = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_DATA)), merged);
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(Store)); } catch (e) {}
+        renderAll();
+        return true;
+      }
+      return false;
+    }
+
+    let _sseConn = null;
+    let _sseTopic = '';
+
+    function startRealtimeStream() {
+      const topic = getSyncTopic();
+      if (_sseConn && _sseTopic === topic) return;
+      if (_sseConn) {
+        try { _sseConn.close(); } catch (e) {}
+        _sseConn = null;
+      }
+      if (typeof EventSource === 'undefined') return;
+      _sseTopic = topic;
+      try {
+        const es = new EventSource('https://ntfy.sh/' + encodeURIComponent(topic) + '/sse');
+        es.onopen = () => setSyncStatus('online', '多机实时已连接');
+        es.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg && msg.event === 'message' && msg.message) {
+              const data = JSON.parse(msg.message);
+              applyStoreUpdate(data);
+              setSyncStatus('online', '多机实时已同步');
+            }
+          } catch (e) {}
+        };
+        es.onerror = () => {
+          setSyncStatus('', '正在重连同步...');
+        };
+        _sseConn = es;
+      } catch (e) {}
+    }
+
     async function pushToCloud() {
       saveLocalStore();
       if (bc) bc.postMessage(Store);
       setSyncStatus('syncing', '正在同步...');
       try {
         const payload = JSON.stringify(Store);
-        // 防止单条消息过大导致公共中继拒收
         const res = await fetch('https://ntfy.sh/' + encodeURIComponent(getSyncTopic()), {
           method: 'POST',
           body: payload,
-          headers: { 'Title': 'pydt-sync' }
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' }
         });
         if (res.ok) {
           setSyncStatus('online', '多机实时已同步');
         } else {
-          setSyncStatus('', '本地已保存（云端繁忙）');
+          // 若携带大图导致体积超限，自动提示并仅同步文字数据保证其他手机能收到记录
+          const slimStore = Object.assign({}, Store, {
+            leaves: (Store.leaves || []).map(l => Object.assign({}, l, { photo: '' }))
+          });
+          const res2 = await fetch('https://ntfy.sh/' + encodeURIComponent(getSyncTopic()), {
+            method: 'POST',
+            body: JSON.stringify(slimStore),
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+          });
+          if (res2.ok) {
+            setSyncStatus('online', '已同步（不含大图）');
+          } else {
+            setSyncStatus('', '本地已保存（云端繁忙）');
+          }
         }
       } catch (e) {
         setSyncStatus('', '本地已保存（请检查网络）');
@@ -1026,31 +2768,25 @@
     }
 
     async function pullFromCloud(showTip) {
+      startRealtimeStream();
       try {
         const url = 'https://ntfy.sh/' + encodeURIComponent(getSyncTopic()) + '/json?poll=1&since=all';
         const res = await fetch(url, { cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const text = await res.text();
         const lines = text.trim().split('\n').filter(Boolean);
-        let latest = null;
-        for (let i = lines.length - 1; i >= 0; i--) {
+        let changed = false;
+        for (let i = 0; i < lines.length; i++) {
           try {
             const msg = JSON.parse(lines[i]);
             if (msg && msg.event === 'message' && msg.message) {
               const data = JSON.parse(msg.message);
-              if (data && typeof data.updatedAt === 'number') {
-                if (!latest || data.updatedAt > latest.updatedAt) latest = data;
-              }
+              if (applyStoreUpdate(data)) changed = true;
             }
           } catch (e) {}
         }
-        if (latest && latest.updatedAt > (Store.updatedAt || 0)) {
-          Store = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_DATA)), latest);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(Store));
-          renderAll();
-        }
         setSyncStatus('online', '多机实时已同步');
-        if (showTip) showNotice('已从共享房间完成同步。', '同步完成');
+        if (showTip) showNotice(changed ? '已收到其他手机的最新数据。' : '当前已是最新数据。', '同步完成');
       } catch (e) {
         setSyncStatus('', '本地离线模式');
         if (showTip) showNotice('暂时无法连接同步通道，请确保通过同一 https 网址打开且网络畅通。', '同步提示');
@@ -1598,3 +3334,5 @@
   </script>
 </body>
 </html>
+index-v2.html
+目前显示的是“index-v2.html”。
