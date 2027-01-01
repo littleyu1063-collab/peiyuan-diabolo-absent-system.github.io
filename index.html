@@ -453,7 +453,7 @@
             <div>
               <h2 class="text-lg font-extrabold text-blue-950">团员分数查询</h2>
               <p class="text-xs sm:text-sm text-slate-500">
-                点击明细中的<strong>日期</strong>即可弹出当天请假/扣分表格。
+                仅显示分数与扣分记录明细；请假记录请前往「我的请假记录」查看。
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -469,7 +469,7 @@
                 type="text"
                 id="score-search-input"
                 oninput="renderMemberScores()"
-                placeholder="搜索姓名、事由或日期..."
+                placeholder="搜索姓名、扣分事由或日期..."
                 class="w-full sm:w-48 rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-blue-500"
               />
               <select
@@ -1499,8 +1499,8 @@
       const bodyEl = document.getElementById('member-leave-form-modal-body');
       const titleEl = document.getElementById('member-leave-form-modal-title');
       const subEl = document.getElementById('member-leave-form-modal-subtitle');
-      if (titleEl) titleEl.textContent = `${cleanDate} · ${cleanName} 请假表格`;
-      if (subEl) subEl.textContent = '当天请假 / 扣分详情表格';
+      if (titleEl) titleEl.textContent = `${cleanDate} · ${cleanName} 扣分记录详情`;
+      if (subEl) subEl.textContent = '当天扣分详情表格';
       if (bodyEl) {
         const className = matchedAbsent?.className || rosterMember?.className || '未填班级';
         const sid = matchedAbsent?.studentId || rosterMember?.studentId || cleanSid || '未填学号';
@@ -1508,12 +1508,11 @@
         const pointsText = matchedAbsent?.points ? `（扣 ${matchedAbsent.points} 分）` : '';
         bodyEl.innerHTML = `
           <div class="rounded-2xl border border-blue-200 bg-blue-50/40 overflow-hidden divide-y divide-blue-100 text-xs sm:text-sm">
-            <div class="grid grid-cols-3 px-4 py-2.5 gap-2"><span class="font-bold text-slate-500">请假日期</span><span class="col-span-2 font-extrabold text-blue-950">${escapeHtml(cleanDate)}</span></div>
+            <div class="grid grid-cols-3 px-4 py-2.5 gap-2"><span class="font-bold text-slate-500">登记日期</span><span class="col-span-2 font-extrabold text-blue-950">${escapeHtml(cleanDate)}</span></div>
             <div class="grid grid-cols-3 px-4 py-2.5 gap-2"><span class="font-bold text-slate-500">名字</span><span class="col-span-2 font-bold text-slate-800">${escapeHtml(cleanName)}</span></div>
             <div class="grid grid-cols-3 px-4 py-2.5 gap-2"><span class="font-bold text-slate-500">班级</span><span class="col-span-2 text-slate-800">${escapeHtml(className)}</span></div>
             <div class="grid grid-cols-3 px-4 py-2.5 gap-2"><span class="font-bold text-slate-500">学号</span><span class="col-span-2 font-mono text-slate-800">${escapeHtml(sid)}</span></div>
-            <div class="grid grid-cols-3 px-4 py-2.5 gap-2"><span class="font-bold text-slate-500">请的什么假</span><span class="col-span-2 font-bold text-blue-800">${escapeHtml(leaveType)} ${escapeHtml(pointsText)}</span></div>
-            <div class="px-4 py-2.5 bg-white text-xs text-slate-400">照片：无</div>
+            <div class="grid grid-cols-3 px-4 py-2.5 gap-2"><span class="font-bold text-slate-500">扣分事由</span><span class="col-span-2 font-bold text-rose-700">${escapeHtml(leaveType)} ${escapeHtml(pointsText)}</span></div>
           </div>
         `;
       }
@@ -1553,6 +1552,7 @@
       UIState.activeModalLeaveId = null;
     }
 
+    // 只统计分数与扣分明细，不把请假记录列表放入「团员分数查询」
     function computeMemberScores() {
       const baseScore = Number(Store.data.settings.baseScore) || 100;
       const map = new Map();
@@ -1567,29 +1567,54 @@
           if (cleanSid && !fallbackByName.studentId) fallbackByName.studentId = cleanSid;
           return fallbackByName;
         }
-        const entry = { name: cleanName || '未命名团员', className: (className || '').trim(), studentId: cleanSid, score: baseScore, deducted: 0, items: [] };
+        const entry = {
+          name: cleanName || '未命名团员',
+          className: (className || '').trim(),
+          studentId: cleanSid,
+          score: baseScore,
+          deducted: 0,
+          items: [],
+        };
         map.set(key, entry);
         return entry;
       };
+
       (Store.data.settings.roster || []).forEach((m) => ensureEntry(m.name, m.className, m.studentId));
+
       const { indexMap } = getMemberLeaveTypeUsageMap(Store.data.leaveRecords || []);
       (Store.data.leaveRecords || []).forEach((r) => {
-        if (r.status === 'revoked') return;
+        if (r.status !== 'approved') return;
         const entry = ensureEntry(r.name, r.className, r.studentId);
-        const statusText = r.status === 'approved' ? '已批准' : '待审核';
         const usageSeq = indexMap.get(r.id) || 0;
         const rulePts = getEffectiveLeaveDeduction(r, usageSeq);
-        if (rulePts > 0) { entry.deducted += rulePts; entry.score = baseScore - entry.deducted; }
-        entry.items.push({ date: r.date, type: '请假', title: r.type, statusText: rulePts > 0 ? `${statusText} · 扣 ${rulePts} 分` : statusText, detail: r.reason || `${r.type}申请` });
+        if (rulePts > 0) {
+          entry.deducted += rulePts;
+          entry.score = baseScore - entry.deducted;
+          entry.items.push({
+            date: r.date,
+            type: '请假扣分',
+            title: r.type,
+            statusText: `扣 ${rulePts} 分`,
+            detail: `${r.type}${r.reason ? '：' + r.reason : ''}`,
+          });
+        }
       });
+
       (Store.data.absentRecords || []).forEach((a) => {
         if (a.revoked) return;
         const entry = ensureEntry(a.name, a.className, a.studentId);
         const pts = Number(a.points) || 0;
         entry.deducted += pts;
         entry.score = baseScore - entry.deducted;
-        entry.items.push({ date: a.date, type: '无故缺席', title: a.ruleLabel || '无故缺席', statusText: `扣 ${pts} 分`, detail: a.note || a.ruleLabel || '无故缺席扣分' });
+        entry.items.push({
+          date: a.date,
+          type: '无故缺席',
+          title: a.ruleLabel || '无故缺席',
+          statusText: `扣 ${pts} 分`,
+          detail: a.note || a.ruleLabel || '无故缺席扣分',
+        });
       });
+
       return Array.from(map.values());
     }
 
@@ -1613,10 +1638,17 @@
         if (!bypass && (m.studentId || '').trim().toLowerCase() !== targetSid) return false;
         if (clsFilter && m.className !== clsFilter) return false;
         if (!q) return true;
-        return m.name.toLowerCase().includes(q) ||
+        return (
+          m.name.toLowerCase().includes(q) ||
           m.className.toLowerCase().includes(q) ||
           m.studentId.toLowerCase().includes(q) ||
-          m.items.some((it) => (it.date || '').toLowerCase().includes(q) || (it.detail || '').toLowerCase().includes(q) || (it.title || '').toLowerCase().includes(q));
+          m.items.some(
+            (it) =>
+              (it.date || '').toLowerCase().includes(q) ||
+              (it.detail || '').toLowerCase().includes(q) ||
+              (it.title || '').toLowerCase().includes(q)
+          )
+        );
       });
 
       if (!list.length) {
@@ -1634,13 +1666,13 @@
                       <span>${escapeHtml(it.date)}</span><span class="text-blue-700">›</span>
                     </button>
                     <span>· ${escapeHtml(it.type)}（${escapeHtml(it.title)}）</span>
-                    <span class="text-[11px] font-normal text-slate-500">[${escapeHtml(it.statusText)}]</span>
+                    <span class="text-[11px] font-bold text-rose-700">[${escapeHtml(it.statusText)}]</span>
                   </div>
                   <div class="text-slate-600">内容：${escapeHtml(it.detail)}</div>
                 </div>
               </div>
             `).join('')
-          : '<div class="rounded-xl bg-emerald-50/70 p-2.5 text-xs font-medium text-emerald-800 border border-emerald-100">暂无请假或扣分明细，当前保持满分状态。</div>';
+          : '<div class="rounded-xl bg-emerald-50/70 p-2.5 text-xs font-medium text-emerald-800 border border-emerald-100">暂无扣分记录，当前保持满分状态。</div>';
 
         return `
           <div class="rounded-2xl border border-blue-100 bg-white p-4 shadow-2xs space-y-3">
