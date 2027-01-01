@@ -136,7 +136,7 @@
             <h1 class="truncate text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
               扯铃社出缺席与分数系统
             </h1>
-             <span id="cloud-sync-badge" class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+            <span id="cloud-sync-badge" class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
               <span class="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse"></span>
               正在连接同步...
             </span>
@@ -217,6 +217,7 @@
         </div>
         <div class="flex items-center gap-3 px-2 text-xs text-slate-500">
           <span id="verified-student-status" class="hidden rounded-full bg-emerald-100 px-2.5 py-0.5 font-bold text-emerald-800"></span>
+          <span>基准分：<strong id="member-base-score-badge" class="text-slate-900 font-extrabold">100</strong> 分</span>
         </div>
       </div>
 
@@ -487,7 +488,7 @@
             <span id="mgmt-role-badge" class="rounded-full bg-blue-100 px-3 py-0.5 text-xs font-bold text-blue-800"></span>
           </div>
           <p class="mt-1 text-xs sm:text-sm text-slate-500">
-            进行请假审核（需输入批准人姓名与独立审批密码）、无故缺席登记以及维护本团名单。
+            进行请假审核（需输入批准人姓名与独立审批密码）、无故缺席登记、撤销指控以及维护社团名册。
           </p>
         </div>
 
@@ -514,7 +515,7 @@
             onclick="switchMgmtTab('roster')"
             class="rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:bg-blue-50"
           >
-            本团名单
+            社团名册
           </button>
           <button
             type="button"
@@ -531,7 +532,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 pb-4">
           <div>
             <h3 class="text-base font-extrabold text-blue-950">请假单审核队列</h3>
-            <p class="text-xs text-slate-500">点击「批准」时，需由文书或主席团输入本人姓名与独立审批密码。</p>
+            <p class="text-xs text-slate-500">点击「批准」时，需由文书或主席团输入本人姓名与独立审批密码；团员超过免扣分次数时对应假别将标红显示。</p>
           </div>
           <div class="flex items-center gap-1.5">
             <button type="button" id="filter-all" onclick="setReviewFilter('all')" class="rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer bg-blue-600 text-white">全部</button>
@@ -614,7 +615,7 @@
       <div id="gpanel-presidium" class="hidden glass-card rounded-3xl p-5 sm:p-6 shadow-sm space-y-6">
         <div class="border-b border-blue-100 pb-4">
           <h3 class="text-lg font-extrabold text-blue-950">主席团设置</h3>
-          <p class="text-xs sm:text-sm text-slate-500">仅主席团可见：管理基准分、管理层登录密码、假期免学号验证开关，以及每位文书/主席团成员的独立姓名与审批密码。</p>
+          <p class="text-xs sm:text-sm text-slate-500">仅主席团可见：管理基准分、管理层登录密码、假期免学号验证开关、免扣分设置，以及每位文书/主席团成员的独立姓名与审批密码。</p>
         </div>
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div class="rounded-2xl border border-blue-100 bg-blue-50/40 p-4 sm:p-5 space-y-4">
@@ -676,7 +677,7 @@
             <div class="border-t border-blue-200/80 pt-4 space-y-3">
               <div>
                 <h5 class="text-sm font-extrabold text-blue-900">各类假期扣分规则设定</h5>
-                <p class="text-xs text-slate-500">设定「某某假期扣多少分」，批准该假别时将自动按设定分值扣分。</p>
+                <p class="text-xs text-slate-500">设定「某某假期扣多少分」，批准该假别且超出免扣分次数时将按设定分值扣分。</p>
               </div>
               <form onsubmit="handleAddLeaveRule(event)" class="flex flex-col gap-2 sm:flex-row">
                 <input type="text" id="leave-rule-type-input" placeholder="假别名称，例如：事假、病假" class="flex-1 rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs sm:text-sm outline-none focus:border-blue-500" required />
@@ -684,6 +685,19 @@
                 <button type="submit" class="shrink-0 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-blue-700 cursor-pointer">添加假别扣分</button>
               </form>
               <div id="leave-deduction-rules-list" class="space-y-2 max-h-56 overflow-y-auto custom-scroll"></div>
+            </div>
+
+            <div class="border-t border-blue-200/80 pt-4 space-y-3">
+              <div>
+                <h5 class="text-sm font-extrabold text-blue-900">免扣分设置（免扣分事项与次数）</h5>
+                <p class="text-xs text-slate-500">根据每年打分规则设定免扣分事项与次数；团员超过设定次数后，审核列表中对应事项将显示为红色。</p>
+              </div>
+              <form onsubmit="handleAddExemptRule(event)" class="flex flex-col gap-2 sm:flex-row">
+                <input type="text" id="exempt-rule-item-input" placeholder="免扣分事项，例如：病假" class="flex-1 rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs sm:text-sm outline-none focus:border-blue-500" required />
+                <input type="number" id="exempt-rule-count-input" min="0" max="99" placeholder="次数" class="w-full sm:w-24 rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs sm:text-sm font-bold outline-none focus:border-blue-500" required />
+                <button type="submit" class="shrink-0 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-blue-700 cursor-pointer">添加免扣分</button>
+              </form>
+              <div id="exempt-rules-list" class="space-y-2 max-h-56 overflow-y-auto custom-scroll"></div>
             </div>
           </div>
 
@@ -741,7 +755,7 @@
               </svg>
             </button>
           </div>
-          </div>
+        </div>
         <div id="login-error-msg" class="hidden rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-600"></div>
         <div class="flex justify-end gap-2 pt-1">
           <button type="button" onclick="closeMgmtLoginModal()" class="rounded-xl border border-slate-200 px-4 py-2 text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-50 cursor-pointer">取消</button>
@@ -870,6 +884,9 @@
           { id: 'rule-tutor', type: '补习/校内活动假', points: 1 },
           { id: 'rule-other', type: '其他假别', points: 2 },
         ],
+        exemptRules: [
+          { id: 'ex-sick', item: '病假', count: 3 },
+        ],
         approvers: [
           { id: 'app-sec-1', name: '文书组长', role: '文书组', pin: '1111' },
           { id: 'app-pre-1', name: '社长', role: '主席团', pin: '9999' },
@@ -917,6 +934,9 @@
                   leaveDeductionRules: Array.isArray(parsed?.settings?.leaveDeductionRules)
                     ? parsed.settings.leaveDeductionRules
                     : structuredClone(DEFAULT_DATA.settings.leaveDeductionRules),
+                  exemptRules: Array.isArray(parsed?.settings?.exemptRules)
+                    ? parsed.settings.exemptRules
+                    : structuredClone(DEFAULT_DATA.settings.exemptRules),
                   approvers: Array.isArray(parsed?.settings?.approvers)
                     ? parsed.settings.approvers
                     : structuredClone(DEFAULT_DATA.settings.approvers),
@@ -1137,7 +1157,7 @@
       } else {
         if (gateCard) gateCard.classList.add('hidden');
         if (recordsPanel) recordsPanel.classList.toggle('hidden', tab !== 'records');
-        if (scoresPanel) scoresPanel.classList.toggle('hidden', tab !== 'scores');
+        if (scoresPanel) recordsPanel.classList.toggle('hidden', tab !== 'scores');
       }
     }
 
@@ -1171,6 +1191,41 @@
       const rules = Store.data.settings.leaveDeductionRules || [];
       const matched = rules.find((r) => (r.type || '').trim() === cleanType);
       return matched ? Math.max(0, Number(matched.points) || 0) : 0;
+    }
+
+    function getExemptLimit(itemType) {
+      const clean = (itemType || '').trim();
+      if (!clean) return null;
+      const rules = Store.data.settings.exemptRules || [];
+      const matched = rules.find((r) => (r.item || '').trim() === clean);
+      return matched ? Math.max(0, Number(matched.count) || 0) : null;
+    }
+
+    function getMemberLeaveTypeUsageMap(records) {
+      const sorted = [...(records || [])].sort(
+        (a, b) => (a.date || '').localeCompare(b.date || '') || (a.id || '').localeCompare(b.id || '')
+      );
+      const counter = new Map();
+      const indexMap = new Map();
+      sorted.forEach((r) => {
+        if (r.status === 'revoked') return;
+        const key = `${(r.studentId || '').trim().toLowerCase() || (r.name || '').trim()}||${(r.type || '').trim()}`;
+        const next = (counter.get(key) || 0) + 1;
+        counter.set(key, next);
+        indexMap.set(r.id, next);
+      });
+      return { indexMap, counter };
+    }
+
+    function getEffectiveLeaveDeduction(record, usageSeq) {
+      if (!record || record.status !== 'approved') return 0;
+      const basePts = getLeaveDeductionPoints(record.type);
+      if (basePts <= 0) return 0;
+      const exemptLimit = getExemptLimit(record.type);
+      if (exemptLimit !== null && usageSeq > 0 && usageSeq <= exemptLimit) {
+        return 0;
+      }
+      return basePts;
     }
 
     function handleNameAutocomplete() {
@@ -1366,9 +1421,11 @@
         return;
       }
       container.innerHTML = records.map((r) => {
-        const statusBadge = r.status === 'approved'
-          ? '<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">已批准</span>'
-          : '<span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">待审核</span>';
+        const statusBadge = r.status === 'revoked'
+          ? '<span class="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-bold text-slate-600">已撤销</span>'
+          : r.status === 'approved'
+            ? '<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">已批准</span>'
+            : '<span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">待审核</span>';
         return `
           <div class="flex flex-col gap-3 rounded-2xl border border-blue-100 bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
             <div class="flex flex-wrap items-center gap-2.5">
@@ -1405,7 +1462,7 @@
       if (matchedLeave) { openMemberLeaveFormModal(matchedLeave.id); return; }
 
       const matchedAbsent = (Store.data.absentRecords || []).find(
-        (a) => (a.date || '').trim() === cleanDate && (a.name || '').trim() === cleanName && (!cleanSid || (a.studentId || '').trim() === cleanSid)
+        (a) => !a.revoked && (a.date || '').trim() === cleanDate && (a.name || '').trim() === cleanName && (!cleanSid || (a.studentId || '').trim() === cleanSid)
       );
       const rosterMember = (Store.data.settings.roster || []).find((m) => (m.name || '').trim() === cleanName);
 
@@ -1442,7 +1499,7 @@
       const subEl = document.getElementById('member-leave-form-modal-subtitle');
       if (!record || !bodyEl) return;
       if (titleEl) titleEl.textContent = `${record.date} · ${record.name} 请假表格`;
-      if (subEl) subEl.textContent = record.status === 'approved' ? '状态：已批准' : '状态：待审核';
+      if (subEl) subEl.textContent = record.status === 'revoked' ? '状态：已撤销' : record.status === 'approved' ? '状态：已批准' : '状态：待审核';
       const proofs = Array.isArray(record.proofs) ? record.proofs : [];
       const proofsHtml = proofs.length
         ? `<div class="p-4 bg-white space-y-2"><div class="text-xs font-bold text-slate-600">照片（点击可放大查看）</div><div class="grid grid-cols-2 gap-3">${proofs.map((p) => `<button type="button" onclick="openProofLightbox('${p.dataUrl}', '${escapeHtml(record.name)} - ${escapeHtml(record.date)}')" class="overflow-hidden rounded-xl border border-blue-200 bg-slate-50 aspect-[4/3] cursor-pointer"><img src="${p.dataUrl}" alt="${escapeHtml(p.name || '证明单')}" class="h-full w-full object-cover" /></button>`).join('')}</div></div>`
@@ -1484,14 +1541,18 @@
         return entry;
       };
       (Store.data.settings.roster || []).forEach((m) => ensureEntry(m.name, m.className, m.studentId));
+      const { indexMap } = getMemberLeaveTypeUsageMap(Store.data.leaveRecords || []);
       (Store.data.leaveRecords || []).forEach((r) => {
+        if (r.status === 'revoked') return;
         const entry = ensureEntry(r.name, r.className, r.studentId);
         const statusText = r.status === 'approved' ? '已批准' : '待审核';
-        const rulePts = r.status === 'approved' ? getLeaveDeductionPoints(r.type) : 0;
+        const usageSeq = indexMap.get(r.id) || 0;
+        const rulePts = getEffectiveLeaveDeduction(r, usageSeq);
         if (rulePts > 0) { entry.deducted += rulePts; entry.score = baseScore - entry.deducted; }
         entry.items.push({ date: r.date, type: '请假', title: r.type, statusText: rulePts > 0 ? `${statusText} · 扣 ${rulePts} 分` : statusText, detail: r.reason || `${r.type}申请` });
       });
       (Store.data.absentRecords || []).forEach((a) => {
+        if (a.revoked) return;
         const entry = ensureEntry(a.name, a.className, a.studentId);
         const pts = Number(a.points) || 0;
         entry.deducted += pts;
@@ -1748,10 +1809,41 @@
       renderMgmtReviewList();
     }
 
+    function revokeLeaveRecord(leaveId) {
+      const target = (Store.data.leaveRecords || []).find((r) => r.id === leaveId);
+      if (!target) return;
+      target.status = target.status === 'revoked' ? 'pending' : 'revoked';
+      Store.save();
+      showBanner(
+        target.status === 'revoked'
+          ? `已撤销 ${target.name}（${target.date} · ${target.type}）的指控/记录。`
+          : `已恢复 ${target.name}（${target.date} · ${target.type}）的记录。`,
+        'info'
+      );
+      renderAll();
+    }
+
+    function revokeAbsentRecord(id) {
+      const target = (Store.data.absentRecords || []).find((a) => a.id === id);
+      if (!target) return;
+      target.revoked = !target.revoked;
+      Store.save();
+      showBanner(
+        target.revoked
+          ? `已撤销 ${target.name}（${target.date}）的无故缺席指控。`
+          : `已恢复 ${target.name}（${target.date}）的无故缺席记录。`,
+        'info'
+      );
+      renderAll();
+    }
+
     function renderMgmtReviewList() {
       const container = document.getElementById('mgmt-review-list');
       if (!container) return;
-      const list = (Store.data.leaveRecords || []).filter((r) => {
+      const allRecords = Store.data.leaveRecords || [];
+      const { indexMap } = getMemberLeaveTypeUsageMap(allRecords);
+
+      const list = allRecords.filter((r) => {
         if (UIState.reviewFilter === 'pending') return r.status === 'pending';
         if (UIState.reviewFilter === 'approved') return r.status === 'approved';
         return true;
@@ -1762,24 +1854,39 @@
       }
       container.innerHTML = list.map((r) => {
         const isApproved = r.status === 'approved';
-        const statusBadge = isApproved
-          ? `<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">已批准${r.approvedBy ? ' · ' + escapeHtml(r.approvedBy) : ''}</span>`
-          : '<span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">待审核</span>';
+        const isRevoked = r.status === 'revoked';
+        const exemptLimit = getExemptLimit(r.type);
+        const usageSeq = indexMap.get(r.id) || 0;
+        const isOverExempt = !isRevoked && exemptLimit !== null && usageSeq > exemptLimit;
+
+        const statusBadge = isRevoked
+          ? '<span class="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-bold text-slate-600 line-through">已撤销指控</span>'
+          : isApproved
+            ? `<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">已批准${r.approvedBy ? ' · ' + escapeHtml(r.approvedBy) : ''}</span>`
+            : '<span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">待审核</span>';
+
+        const typeBadge = isOverExempt
+          ? `<span class="rounded-lg bg-rose-100 px-2.5 py-0.5 text-xs font-extrabold text-rose-700 border border-rose-300">${escapeHtml(r.type)}（已超免扣 ${usageSeq}/${exemptLimit} 次）</span>`
+          : (exemptLimit !== null && !isRevoked)
+            ? `<span class="rounded-lg bg-sky-50 px-2 py-0.5 text-xs font-bold text-sky-800">${escapeHtml(r.type)}（免扣 ${usageSeq}/${exemptLimit} 次）</span>`
+            : `<span class="rounded-lg bg-sky-50 px-2 py-0.5 text-xs font-bold text-sky-800">${escapeHtml(r.type)}</span>`;
+
         const proofsHtml = Array.isArray(r.proofs) && r.proofs.length
           ? `<div class="mt-2.5 flex flex-wrap gap-2">${r.proofs.map((p) => `<button type="button" onclick="openProofLightbox('${p.dataUrl}', '${escapeHtml(r.name)} - ${escapeHtml(r.date)}')" class="h-16 w-20 overflow-hidden rounded-xl border border-blue-200 bg-slate-50 cursor-pointer"><img src="${p.dataUrl}" alt="${escapeHtml(p.name)}" class="h-full w-full object-cover" /></button>`).join('')}</div>`
           : '';
         return `
-          <div class="rounded-2xl border border-blue-100 bg-white p-4 shadow-2xs space-y-2">
+          <div class="rounded-2xl border ${isRevoked ? 'border-slate-200 bg-slate-50/70 opacity-75' : isOverExempt ? 'border-rose-200 bg-rose-50/20' : 'border-blue-100 bg-white'} p-4 shadow-2xs space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-extrabold text-blue-950">${escapeHtml(r.date)}</span>
                 <span class="text-sm font-bold text-slate-800">${escapeHtml(r.name)}</span>
                 <span class="text-xs text-slate-500">${escapeHtml(r.className)} · <span class="font-mono">${escapeHtml(r.studentId)}</span></span>
-                <span class="rounded-lg bg-sky-50 px-2 py-0.5 text-xs font-bold text-sky-800">${escapeHtml(r.type)}</span>
+                ${typeBadge}
                 ${statusBadge}
               </div>
-              <div class="flex items-center gap-2">
-                ${!isApproved ? `<button type="button" onclick="openApproveAuthModal('${escapeHtml(r.id)}')" class="rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer">批准</button>` : ''}
+              <div class="flex flex-wrap items-center gap-2">
+                ${!isApproved && !isRevoked ? `<button type="button" onclick="openApproveAuthModal('${escapeHtml(r.id)}')" class="rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer">批准</button>` : ''}
+                <button type="button" onclick="revokeLeaveRecord('${escapeHtml(r.id)}')" class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 cursor-pointer">${isRevoked ? '恢复' : '撤销指控'}</button>
                 <button type="button" onclick="deleteLeaveRecord('${escapeHtml(r.id)}')" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">删除</button>
               </div>
             </div>
@@ -1828,10 +1935,11 @@
       if (record) {
         record.status = 'approved';
         record.approvedBy = matched.name;
-        const rulePts = getLeaveDeductionPoints(record.type);
+        const { indexMap } = getMemberLeaveTypeUsageMap(Store.data.leaveRecords || []);
+        const rulePts = getEffectiveLeaveDeduction(record, indexMap.get(record.id) || 0);
         record.deductedPoints = rulePts;
         Store.save();
-        showBanner(`已由 ${matched.name}（${matched.role}）批准 ${record.name} 的请假申请${rulePts > 0 ? `（按「${record.type}」规则扣 ${rulePts} 分）` : ''}。`, 'success');
+        showBanner(`已由 ${matched.name}（${matched.role}）批准 ${record.name} 的请假申请${rulePts > 0 ? `（按「${record.type}」规则扣 ${rulePts} 分）` : '（免扣分）'}。`, 'success');
       }
       closeApproveAuthModal();
       renderAll();
@@ -1868,7 +1976,7 @@
         showBanner('请完整填写缺席登记信息并输入大于 0 的扣分分值。', 'warn');
         return;
       }
-      Store.data.absentRecords.unshift({ id: 'ab-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name, className, studentId, date, points, ruleLabel, note: ruleLabel });
+      Store.data.absentRecords.unshift({ id: 'ab-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name, className, studentId, date, points, ruleLabel, note: ruleLabel, revoked: false });
       Store.save();
       event.target.reset();
       document.getElementById('absent-date').value = todayISO();
@@ -1893,15 +2001,20 @@
         return;
       }
       container.innerHTML = list.map((a) => `
-        <div class="flex items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-white p-3.5 text-xs sm:text-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border ${a.revoked ? 'border-slate-200 bg-slate-50/70 opacity-75' : 'border-blue-100 bg-white'} p-3.5 text-xs sm:text-sm">
           <div class="space-y-0.5">
             <div class="font-bold text-blue-950 flex flex-wrap items-center gap-2">
-              <span>${escapeHtml(a.date)} · ${escapeHtml(a.name)}</span>
-              <span class="rounded-lg bg-rose-100 px-2.5 py-0.5 text-sm font-extrabold text-rose-800 border border-rose-200">扣 ${Number(a.points) || 0} 分</span>
+              <span class="${a.revoked ? 'line-through text-slate-500' : ''}">${escapeHtml(a.date)} · ${escapeHtml(a.name)}</span>
+              ${a.revoked
+                ? '<span class="rounded-lg bg-slate-200 px-2 py-0.5 text-xs font-bold text-slate-600">已撤销指控</span>'
+                : `<span class="rounded-lg bg-rose-100 px-2.5 py-0.5 text-sm font-extrabold text-rose-800 border border-rose-200">扣 ${Number(a.points) || 0} 分</span>`}
             </div>
             <div class="text-xs text-slate-500">${escapeHtml(a.className)} · <span class="font-mono">${escapeHtml(a.studentId)}</span> · ${escapeHtml(a.ruleLabel)}</div>
           </div>
-          <button type="button" onclick="deleteAbsentRecord('${escapeHtml(a.id)}')" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">删除</button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="revokeAbsentRecord('${escapeHtml(a.id)}')" class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 cursor-pointer">${a.revoked ? '恢复' : '撤销指控'}</button>
+            <button type="button" onclick="deleteAbsentRecord('${escapeHtml(a.id)}')" class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 cursor-pointer">删除</button>
+          </div>
         </div>
       `).join('');
     }
@@ -1915,7 +2028,7 @@
       Store.data.settings.roster.push({ id: 'm-' + Date.now(), name, className, studentId });
       Store.save();
       event.target.reset();
-      showBanner(`已将 ${name} 加入本团名单。`, 'success');
+      showBanner(`已将 ${name} 加入社团名册。`, 'success');
       renderAll();
     }
 
@@ -1964,6 +2077,7 @@
       if (noSidSco) noSidSco.checked = Boolean(Store.data.settings.holidayNoSidScores);
 
       renderLeaveDeductionRules();
+      renderExemptRules();
       renderApproversList();
     }
 
@@ -2112,6 +2226,72 @@
       showBanner('已删除该假期扣分规则。', 'info');
     }
 
+    function handleAddExemptRule(event) {
+      event.preventDefault();
+      if (UIState.mgmtRole !== 'presidium') return;
+      const itemInp = document.getElementById('exempt-rule-item-input');
+      const countInp = document.getElementById('exempt-rule-count-input');
+      const item = (itemInp?.value || '').trim();
+      const count = Math.max(0, Number(countInp?.value) || 0);
+      if (!item) return;
+      const rules = Store.data.settings.exemptRules || [];
+      const existing = rules.find((r) => r.item === item);
+      if (existing) existing.count = count;
+      else rules.push({ id: 'ex-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5), item, count });
+      Store.data.settings.exemptRules = rules;
+      Store.save();
+      itemInp.value = ''; countInp.value = '';
+      renderExemptRules();
+      renderMgmtReviewList();
+      showBanner(`已设定「${item}」免扣分次数为 ${count} 次。`, 'success');
+    }
+
+    function renderExemptRules() {
+      const listEl = document.getElementById('exempt-rules-list');
+      if (!listEl) return;
+      const rules = Store.data.settings.exemptRules || [];
+      if (!rules.length) {
+        listEl.innerHTML = '<div class="rounded-xl border border-dashed border-blue-200 p-3 text-center text-xs text-slate-400">暂无免扣分设置</div>';
+        return;
+      }
+      listEl.innerHTML = rules.map((r) => `
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 bg-white px-3 py-2 text-xs">
+          <span class="font-bold text-blue-950">${escapeHtml(r.item)}</span>
+          <div class="flex items-center gap-2">
+            <span class="text-slate-500">免扣</span>
+            <input type="number" min="0" max="99" id="exempt-edit-cnt-${escapeHtml(r.id)}" value="${Number(r.count) || 0}" class="w-16 rounded-lg border border-blue-200 px-2 py-1 text-center text-sm font-extrabold text-blue-900 outline-none focus:border-blue-500" />
+            <span class="text-slate-500">次</span>
+            <button type="button" onclick="updateExemptRule('${escapeHtml(r.id)}')" class="rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-blue-700 cursor-pointer">保存</button>
+            <button type="button" onclick="deleteExemptRule('${escapeHtml(r.id)}')" class="rounded-lg px-2 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer">删除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateExemptRule(id) {
+      if (UIState.mgmtRole !== 'presidium') return;
+      const inp = document.getElementById(`exempt-edit-cnt-${id}`);
+      if (!inp) return;
+      const count = Math.max(0, Number(inp.value) || 0);
+      const target = (Store.data.settings.exemptRules || []).find((r) => r.id === id);
+      if (target) {
+        target.count = count;
+        Store.save();
+        renderExemptRules();
+        renderMgmtReviewList();
+        showBanner(`已更新「${target.item}」免扣分次数为 ${count} 次。`, 'success');
+      }
+    }
+
+    function deleteExemptRule(id) {
+      if (UIState.mgmtRole !== 'presidium') return;
+      Store.data.settings.exemptRules = (Store.data.settings.exemptRules || []).filter((r) => r.id !== id);
+      Store.save();
+      renderExemptRules();
+      renderMgmtReviewList();
+      showBanner('已删除该免扣分规则。', 'info');
+    }
+
     function openAttendanceStatsModal() {
       if (!UIState.mgmtRole) return;
       renderAttendanceStatsTable();
@@ -2153,12 +2333,17 @@
       };
 
       (Store.data.settings.roster || []).forEach((m) => getOrCreate(m.name, m.className, m.studentId));
+      const { indexMap } = getMemberLeaveTypeUsageMap(Store.data.leaveRecords || []);
       (Store.data.leaveRecords || []).forEach((l) => {
+        if (l.status === 'revoked') return;
         const entry = getOrCreate(l.name, l.className, l.studentId);
         entry.leaveCount += 1;
-        if (l.status === 'approved') entry.deductedTotal += getLeaveDeductionPoints(l.type);
+        if (l.status === 'approved') {
+          entry.deductedTotal += getEffectiveLeaveDeduction(l, indexMap.get(l.id) || 0);
+        }
       });
       (Store.data.absentRecords || []).forEach((a) => {
+        if (a.revoked) return;
         const entry = getOrCreate(a.name, a.className, a.studentId);
         entry.absentCount += 1;
         entry.deductedTotal += Number(a.points) || 0;
@@ -2261,6 +2446,9 @@
           { id: 'rule-personal', type: '事假', points: 2 },
           { id: 'rule-official', type: '公假', points: 0 },
         ],
+        exemptRules: [
+          { id: 'ex-sick', item: '病假', count: 3 },
+        ],
         approvers: [
           { id: 'app-sec-1', name: '文书组长', role: '文书组', pin: '1111' },
           { id: 'app-pre-1', name: '社长', role: '主席团', pin: '9999' },
@@ -2357,6 +2545,7 @@
           holidayNoSidRecords: Boolean(parsed?.settings?.holidayNoSidRecords),
           holidayNoSidScores: Boolean(parsed?.settings?.holidayNoSidScores),
           leaveDeductionRules: Array.isArray(parsed?.settings?.leaveDeductionRules) ? parsed.settings.leaveDeductionRules : structuredClone(baseDefault.settings.leaveDeductionRules),
+          exemptRules: Array.isArray(parsed?.settings?.exemptRules) ? parsed.settings.exemptRules : structuredClone(baseDefault.settings.exemptRules),
           approvers: Array.isArray(parsed?.settings?.approvers) ? parsed.settings.approvers : structuredClone(baseDefault.settings.approvers),
           roster: Array.isArray(parsed?.settings?.roster) ? parsed.settings.roster : structuredClone(baseDefault.settings.roster),
         },
