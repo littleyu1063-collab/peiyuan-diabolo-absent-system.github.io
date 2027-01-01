@@ -156,6 +156,14 @@
         >
           团员端
         </button>
+        <button
+          type="button"
+          id="btn-view-mgmt"
+          onclick="switchTopMode('mgmt')"
+          class="hidden rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-blue-800 transition hover:bg-blue-50 cursor-pointer"
+        >
+          管理端
+        </button>
 
         <div id="mgmt-header-actions" class="flex items-center gap-2">
           <button
@@ -221,7 +229,6 @@
         </div>
       </div>
 
-      <!-- 学号隐私验证卡片 -->
       <div id="student-id-gate-card" class="glass-card hidden rounded-3xl p-6 sm:p-8 shadow-sm max-w-lg mx-auto space-y-4">
         <div class="space-y-1 border-b border-blue-100 pb-3">
           <div class="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-bold text-blue-800">
@@ -830,15 +837,26 @@
   </div>
 
   <div id="attendance-stats-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-    <div class="w-full max-w-4xl rounded-3xl border border-blue-100 bg-white p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
-      <div class="flex items-start justify-between gap-3 border-b border-blue-100 pb-3">
+    <div class="w-full max-w-5xl rounded-3xl border border-blue-100 bg-white p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-blue-100 pb-3">
         <div>
-          <h3 class="text-lg font-extrabold text-blue-950">全体团员出缺席率及扣分统计表</h3>
-          <p class="text-xs text-slate-500">统计各团员请假次数、无故缺席次数、出勤率、累计扣分与总分数（管理层专属）</p>
+          <h3 id="stats-modal-title" class="text-lg font-extrabold text-blue-950">全体团员出缺席率及扣分统计表</h3>
+          <p id="stats-modal-subtitle" class="text-xs text-slate-500">统计各团员请假次数、无故缺席次数、出勤率、累计扣分与总分数（管理层专属）</p>
         </div>
-        <button type="button" onclick="closeAttendanceStatsModal()" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer">✕</button>
+        <div class="flex items-center gap-2">
+          <div class="inline-flex rounded-xl border border-blue-200 bg-blue-50/70 p-1">
+            <button type="button" id="stats-page-btn-1" onclick="switchStatsModalPage('overview')" class="rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer bg-blue-600 text-white shadow-2xs">
+              出缺席与分数表
+            </button>
+            <button type="button" id="stats-page-btn-2" onclick="switchStatsModalPage('leave-types')" class="rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer text-slate-700 hover:bg-white">
+              各假别请假次数
+            </button>
+          </div>
+          <button type="button" onclick="closeAttendanceStatsModal()" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer">✕</button>
+        </div>
       </div>
-      <div class="overflow-auto custom-scroll flex-1 rounded-2xl border border-blue-100">
+
+      <div id="stats-page-overview" class="overflow-auto custom-scroll flex-1 rounded-2xl border border-blue-100">
         <table class="min-w-full divide-y divide-blue-100 text-left text-xs sm:text-sm">
           <thead class="bg-blue-50/90 text-blue-950 font-extrabold sticky top-0">
             <tr>
@@ -846,6 +864,7 @@
               <th class="px-4 py-3">班级</th>
               <th class="px-4 py-3">学号</th>
               <th class="px-4 py-3">请假次数</th>
+              <th class="px-4 py-3">假别分布</th>
               <th class="px-4 py-3">无故缺席次数</th>
               <th class="px-4 py-3">出缺席率</th>
               <th class="px-4 py-3">累计扣分</th>
@@ -856,6 +875,15 @@
           <tfoot id="attendance-stats-tfoot" class="bg-blue-50/80 text-blue-950 font-extrabold border-t-2 border-blue-200 sticky bottom-0"></tfoot>
         </table>
       </div>
+
+      <div id="stats-page-leave-types" class="hidden overflow-auto custom-scroll flex-1 rounded-2xl border border-blue-100">
+        <table class="min-w-full divide-y divide-blue-100 text-left text-xs sm:text-sm">
+          <thead id="leave-type-stats-thead" class="bg-blue-50/90 text-blue-950 font-extrabold sticky top-0"></thead>
+          <tbody id="leave-type-stats-tbody" class="divide-y divide-blue-50 bg-white"></tbody>
+          <tfoot id="leave-type-stats-tfoot" class="bg-blue-50/80 text-blue-950 font-extrabold border-t-2 border-blue-200 sticky bottom-0"></tfoot>
+        </table>
+      </div>
+
       <div class="flex justify-end pt-1">
         <button type="button" onclick="closeAttendanceStatsModal()" class="rounded-xl bg-blue-600 px-5 py-2 text-xs sm:text-sm font-bold text-white hover:bg-blue-700 cursor-pointer">关闭统计表</button>
       </div>
@@ -911,6 +939,7 @@
       pendingProofs: [],
       activeModalLeaveId: null,
       pendingApproveLeaveId: null,
+      statsModalPage: 'overview',
     };
 
     const STORE_STORAGE_KEY = 'pydt_diabolo_store_v1';
@@ -1629,23 +1658,44 @@
       }).join('');
     }
 
+    function syncTopModeButtons() {
+      const btnMember = document.getElementById('btn-view-member');
+      const btnMgmt = document.getElementById('btn-view-mgmt');
+      const isLoggedIn = Boolean(UIState.mgmtRole);
+
+      if (btnMgmt) {
+        btnMgmt.classList.toggle('hidden', !isLoggedIn);
+        if (isLoggedIn) {
+          btnMgmt.className = UIState.topMode === 'mgmt'
+            ? 'rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold transition cursor-pointer bg-blue-600 text-white shadow-sm hover:bg-blue-700'
+            : 'rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-blue-800 transition hover:bg-blue-50 cursor-pointer';
+        }
+      }
+
+      if (btnMember) {
+        btnMember.className = UIState.topMode === 'member'
+          ? 'rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-900 text-white shadow-sm hover:bg-blue-950'
+          : 'rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-blue-800 transition hover:bg-blue-50 cursor-pointer';
+      }
+    }
+
     function switchTopMode(mode) {
-      UIState.topMode = mode;
       const memberSec = document.getElementById('member-section');
       const mgmtSec = document.getElementById('mgmt-section');
-      const btnMember = document.getElementById('btn-view-member');
       if (mode === 'member') {
+        UIState.topMode = 'member';
         memberSec.classList.remove('hidden');
         mgmtSec.classList.add('hidden');
-        btnMember.className = 'rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-900 text-white shadow-sm hover:bg-blue-950';
+        syncTopModeButtons();
         syncMemberPrivacyView();
         renderMemberRecords();
         renderMemberScores();
       } else {
         if (!UIState.mgmtRole) { openMgmtLoginModal(); return; }
+        UIState.topMode = 'mgmt';
         memberSec.classList.add('hidden');
         mgmtSec.classList.remove('hidden');
-        btnMember.className = 'rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-blue-800 transition hover:bg-blue-50 cursor-pointer';
+        syncTopModeButtons();
         renderMgmtWorkspace();
       }
     }
@@ -1712,10 +1762,10 @@
       UIState.mgmtTab = 'review';
       closeMgmtLoginModal();
       updateMgmtHeaderButtons();
+      syncTopModeButtons();
       renderMgmtWorkspace();
       document.getElementById('member-section').classList.add('hidden');
       document.getElementById('mgmt-section').classList.remove('hidden');
-      document.getElementById('btn-view-member').className = 'rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-blue-800 transition hover:bg-blue-50 cursor-pointer';
       showBanner(`已以「${role === 'presidium' ? '主席团' : '文书组'}」身份登录。`, 'success');
     }
 
@@ -1724,6 +1774,7 @@
       UIState.mgmtTab = 'review';
       removePresidiumTabButton();
       updateMgmtHeaderButtons();
+      syncTopModeButtons();
       switchTopMode('member');
       showBanner('已退出管理层登录。', 'info');
     }
@@ -2292,9 +2343,46 @@
       showBanner('已删除该免扣分规则。', 'info');
     }
 
+    function switchStatsModalPage(page) {
+      UIState.statsModalPage = page === 'leave-types' ? 'leave-types' : 'overview';
+      const btn1 = document.getElementById('stats-page-btn-1');
+      const btn2 = document.getElementById('stats-page-btn-2');
+      const page1 = document.getElementById('stats-page-overview');
+      const page2 = document.getElementById('stats-page-leave-types');
+      const titleEl = document.getElementById('stats-modal-title');
+      const subEl = document.getElementById('stats-modal-subtitle');
+
+      const isPage2 = UIState.statsModalPage === 'leave-types';
+      if (page1) page1.classList.toggle('hidden', isPage2);
+      if (page2) page2.classList.toggle('hidden', !isPage2);
+
+      if (btn1) {
+        btn1.className = !isPage2
+          ? 'rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer bg-blue-600 text-white shadow-2xs'
+          : 'rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer text-slate-700 hover:bg-white';
+      }
+      if (btn2) {
+        btn2.className = isPage2
+          ? 'rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer bg-blue-600 text-white shadow-2xs'
+          : 'rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer text-slate-700 hover:bg-white';
+      }
+
+      if (titleEl) {
+        titleEl.textContent = isPage2
+          ? '全体团员各假别请假次数明细表'
+          : '全体团员出缺席率及扣分统计表';
+      }
+      if (subEl) {
+        subEl.textContent = isPage2
+          ? '按团员统计各假别累计次数（不含已撤销记录；无该类请假显示“-”）'
+          : '统计各团员请假次数、无故缺席次数、出勤率、累计扣分与总分数（管理层专属）';
+      }
+    }
+
     function openAttendanceStatsModal() {
       if (!UIState.mgmtRole) return;
       renderAttendanceStatsTable();
+      switchStatsModalPage(UIState.statsModalPage);
       const modal = document.getElementById('attendance-stats-modal');
       if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
     }
@@ -2304,13 +2392,33 @@
       if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
     }
 
+    function formatLeaveTypeBreakdown(typeCountsMap) {
+      const entries = Array.from(typeCountsMap.entries()).filter(([, cnt]) => cnt > 0);
+      if (!entries.length) return '<span class="text-slate-400 font-semibold">-</span>';
+      return entries
+        .map(([typeName, cnt]) => `${escapeHtml(typeName)}：${cnt}次`)
+        .join(' <span class="text-blue-300">|</span> ');
+    }
+
     function renderAttendanceStatsTable() {
       const tbody = document.getElementById('attendance-stats-tbody');
       const tfoot = document.getElementById('attendance-stats-tfoot');
+      const ltThead = document.getElementById('leave-type-stats-thead');
+      const ltTbody = document.getElementById('leave-type-stats-tbody');
+      const ltTfoot = document.getElementById('leave-type-stats-tfoot');
       if (!tbody) return;
 
       const baseScore = Number(Store.data.settings.baseScore) || 100;
       const memberMap = new Map();
+      const allLeaveTypesSet = new Set(['病假', '事假', '公假', '补习/校内活动假', '其他假别']);
+
+      (Store.data.settings.leaveDeductionRules || []).forEach((r) => {
+        if ((r.type || '').trim()) allLeaveTypesSet.add((r.type || '').trim());
+      });
+      (Store.data.settings.exemptRules || []).forEach((r) => {
+        if ((r.item || '').trim()) allLeaveTypesSet.add((r.item || '').trim());
+      });
+
       const getOrCreate = (name, className = '', studentId = '') => {
         const k = `${(name || '').trim()}||${(studentId || '').trim()}`;
         const existingByName = Array.from(memberMap.values()).find((v) => v.name === (name || '').trim());
@@ -2327,6 +2435,7 @@
           leaveCount: 0,
           absentCount: 0,
           deductedTotal: 0,
+          leaveTypeCounts: new Map(),
         };
         memberMap.set(k, obj);
         return obj;
@@ -2334,14 +2443,19 @@
 
       (Store.data.settings.roster || []).forEach((m) => getOrCreate(m.name, m.className, m.studentId));
       const { indexMap } = getMemberLeaveTypeUsageMap(Store.data.leaveRecords || []);
+
       (Store.data.leaveRecords || []).forEach((l) => {
         if (l.status === 'revoked') return;
         const entry = getOrCreate(l.name, l.className, l.studentId);
+        const cleanType = (l.type || '其他假别').trim() || '其他假别';
+        allLeaveTypesSet.add(cleanType);
         entry.leaveCount += 1;
+        entry.leaveTypeCounts.set(cleanType, (entry.leaveTypeCounts.get(cleanType) || 0) + 1);
         if (l.status === 'approved') {
           entry.deductedTotal += getEffectiveLeaveDeduction(l, indexMap.get(l.id) || 0);
         }
       });
+
       (Store.data.absentRecords || []).forEach((a) => {
         if (a.revoked) return;
         const entry = getOrCreate(a.name, a.className, a.studentId);
@@ -2350,9 +2464,14 @@
       });
 
       const rows = Array.from(memberMap.values());
+      const leaveTypesList = Array.from(allLeaveTypesSet);
+
       if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">暂无团员统计数据</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">暂无团员统计数据</td></tr>';
         if (tfoot) tfoot.innerHTML = '';
+        if (ltThead) ltThead.innerHTML = '';
+        if (ltTbody) ltTbody.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">暂无团员请假数据</td></tr>';
+        if (ltTfoot) ltTfoot.innerHTML = '';
         return;
       }
 
@@ -2360,6 +2479,7 @@
       let sumAbsent = 0;
       let sumDeducted = 0;
       let sumTotalScore = 0;
+      const globalTypeTotals = new Map();
 
       tbody.innerHTML = rows.map((r) => {
         const totalEvents = r.leaveCount + r.absentCount;
@@ -2371,13 +2491,18 @@
         sumDeducted += r.deductedTotal;
         sumTotalScore += memberTotalScore;
 
+        r.leaveTypeCounts.forEach((cnt, tName) => {
+          globalTypeTotals.set(tName, (globalTypeTotals.get(tName) || 0) + cnt);
+        });
+
         return `
           <tr class="hover:bg-blue-50/40">
             <td class="px-4 py-3 font-bold text-blue-950">${escapeHtml(r.name)}</td>
             <td class="px-4 py-3 text-slate-700">${escapeHtml(r.className || '未填')}</td>
             <td class="px-4 py-3 font-mono text-slate-700">${escapeHtml(r.studentId || '未填')}</td>
-            <td class="px-4 py-3 font-semibold text-sky-800">${r.leaveCount} 次</td>
-            <td class="px-4 py-3 font-semibold text-amber-800">${r.absentCount} 次</td>
+            <td class="px-4 py-3 font-semibold text-sky-800">${r.leaveCount > 0 ? `${r.leaveCount} 次` : '-'}</td>
+            <td class="px-4 py-3 text-xs font-bold text-blue-900">${formatLeaveTypeBreakdown(r.leaveTypeCounts)}</td>
+            <td class="px-4 py-3 font-semibold text-amber-800">${r.absentCount > 0 ? `${r.absentCount} 次` : '-'}</td>
             <td class="px-4 py-3 text-slate-700">${escapeHtml(rateText)}</td>
             <td class="px-4 py-3"><span class="inline-block rounded-lg ${r.deductedTotal > 0 ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'} px-2.5 py-0.5 text-sm font-extrabold">扣 ${r.deductedTotal} 分</span></td>
             <td class="px-4 py-3 font-extrabold ${memberTotalScore < 80 ? 'text-rose-600' : 'text-blue-800'}">${memberTotalScore} 分</td>
@@ -2390,11 +2515,56 @@
         tfoot.innerHTML = `
           <tr>
             <td colspan="3" class="px-4 py-3">全体汇总（共 ${rows.length} 人）</td>
-            <td class="px-4 py-3 text-sky-900">${sumLeave} 次</td>
-            <td class="px-4 py-3 text-amber-900">${sumAbsent} 次</td>
+            <td class="px-4 py-3 text-sky-900">${sumLeave > 0 ? `${sumLeave} 次` : '-'}</td>
+            <td class="px-4 py-3 text-xs text-blue-950">${formatLeaveTypeBreakdown(globalTypeTotals)}</td>
+            <td class="px-4 py-3 text-amber-900">${sumAbsent > 0 ? `${sumAbsent} 次` : '-'}</td>
             <td class="px-4 py-3 text-slate-600 font-semibold">平均分：${avgScore} 分</td>
             <td class="px-4 py-3 text-rose-800">共扣 ${sumDeducted} 分</td>
             <td class="px-4 py-3 text-blue-950">总分：${sumTotalScore} 分</td>
+          </tr>
+        `;
+      }
+
+      if (ltThead) {
+        ltThead.innerHTML = `
+          <tr>
+            <th class="px-4 py-3">团员姓名</th>
+            <th class="px-4 py-3">班级</th>
+            <th class="px-4 py-3">学号</th>
+            ${leaveTypesList.map((t) => `<th class="px-4 py-3">${escapeHtml(t)}</th>`).join('')}
+            <th class="px-4 py-3">合计请假</th>
+          </tr>
+        `;
+      }
+
+      if (ltTbody) {
+        ltTbody.innerHTML = rows.map((r) => {
+          const cellsHtml = leaveTypesList.map((t) => {
+            const cnt = r.leaveTypeCounts.get(t) || 0;
+            return `<td class="px-4 py-3 ${cnt > 0 ? 'font-bold text-blue-900' : 'text-slate-400'}">${cnt > 0 ? `${cnt}次` : '-'}</td>`;
+          }).join('');
+          return `
+            <tr class="hover:bg-blue-50/40">
+              <td class="px-4 py-3 font-bold text-blue-950">${escapeHtml(r.name)}</td>
+              <td class="px-4 py-3 text-slate-700">${escapeHtml(r.className || '未填')}</td>
+              <td class="px-4 py-3 font-mono text-slate-700">${escapeHtml(r.studentId || '未填')}</td>
+              ${cellsHtml}
+              <td class="px-4 py-3 font-extrabold text-sky-800">${r.leaveCount > 0 ? `${r.leaveCount}次` : '-'}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      if (ltTfoot) {
+        const footCellsHtml = leaveTypesList.map((t) => {
+          const totalForType = globalTypeTotals.get(t) || 0;
+          return `<td class="px-4 py-3 text-blue-950">${totalForType > 0 ? `${totalForType}次` : '-'}</td>`;
+        }).join('');
+        ltTfoot.innerHTML = `
+          <tr>
+            <td colspan="3" class="px-4 py-3">各假别合计（共 ${rows.length} 人）</td>
+            ${footCellsHtml}
+            <td class="px-4 py-3 text-sky-900">${sumLeave > 0 ? `${sumLeave}次` : '-'}</td>
           </tr>
         `;
       }
@@ -2403,6 +2573,7 @@
     function renderAll() {
       populateClassSelects();
       populateLeaveTypeSelect();
+      syncTopModeButtons();
       syncMemberPrivacyView();
       renderMemberRecords();
       renderMemberScores();
