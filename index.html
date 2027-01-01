@@ -1557,15 +1557,17 @@
       const baseScore = Number(Store.data.settings.baseScore) || 100;
       const map = new Map();
       const ensureEntry = (name, className = '', studentId = '') => {
-        const key = `${(name || '').trim()}||${(studentId || '').trim()}`;
-        const fallbackByName = Array.from(map.values()).find((v) => v.name === (name || '').trim());
+        const cleanName = (name || '').trim();
+        const cleanSid = (studentId || '').trim();
+        const key = `${cleanName}||${cleanSid.toLowerCase()}`;
+        const fallbackByName = Array.from(map.values()).find((v) => v.name === cleanName);
         if (map.has(key)) return map.get(key);
-        if (fallbackByName && (!studentId || !fallbackByName.studentId)) {
-          if (className && !fallbackByName.className) fallbackByName.className = className;
-          if (studentId && !fallbackByName.studentId) fallbackByName.studentId = studentId;
+        if (fallbackByName && (!cleanSid || !fallbackByName.studentId)) {
+          if (className && !fallbackByName.className) fallbackByName.className = (className || '').trim();
+          if (cleanSid && !fallbackByName.studentId) fallbackByName.studentId = cleanSid;
           return fallbackByName;
         }
-        const entry = { name: (name || '').trim() || '未命名团员', className: (className || '').trim(), studentId: (studentId || '').trim(), score: baseScore, deducted: 0, items: [] };
+        const entry = { name: cleanName || '未命名团员', className: (className || '').trim(), studentId: cleanSid, score: baseScore, deducted: 0, items: [] };
         map.set(key, entry);
         return entry;
       };
@@ -1687,9 +1689,7 @@
         memberSec.classList.remove('hidden');
         mgmtSec.classList.add('hidden');
         syncTopModeButtons();
-        syncMemberPrivacyView();
-        renderMemberRecords();
-        renderMemberScores();
+        switchMemberTab(UIState.memberTab);
       } else {
         if (!UIState.mgmtRole) { openMgmtLoginModal(); return; }
         UIState.topMode = 'mgmt';
@@ -1701,18 +1701,27 @@
     }
 
     function switchMemberTab(tab) {
-      UIState.memberTab = tab;
+      const validTab = ['apply', 'records', 'scores'].includes(tab) ? tab : 'apply';
+      UIState.memberTab = validTab;
       ['apply', 'records', 'scores'].forEach((t) => {
         const btn = document.getElementById(`mtab-${t}`);
         if (btn) {
-          btn.className = t === tab
+          btn.className = t === validTab
             ? 'rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition cursor-pointer bg-slate-900 text-white shadow-sm'
             : 'rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:bg-slate-100 hover:text-slate-900';
         }
       });
+
+      const applyPanel = document.getElementById('mpanel-apply');
+      const recordsPanel = document.getElementById('mpanel-records');
+      const scoresPanel = document.getElementById('mpanel-scores');
+      if (applyPanel) applyPanel.classList.toggle('hidden', validTab !== 'apply');
+      if (recordsPanel) recordsPanel.classList.toggle('hidden', validTab !== 'records');
+      if (scoresPanel) scoresPanel.classList.toggle('hidden', validTab !== 'scores');
+
       syncMemberPrivacyView();
-      if (tab === 'records') renderMemberRecords();
-      if (tab === 'scores') renderMemberScores();
+      if (validTab === 'records') renderMemberRecords();
+      if (validTab === 'scores') renderMemberScores();
     }
 
     function openMgmtLoginModal() {
