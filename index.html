@@ -49,11 +49,11 @@
         linear-gradient(180deg, rgba(15, 23, 42, 0.25) 0%, rgba(15, 23, 42, 0.38) 100%);
     }
     .glass-card {
-      background: rgba(255, 255, 255, 0.58);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.55);
-      box-shadow: 0 18px 42px rgba(2, 6, 23, 0.22);
+      background: rgba(255, 255, 255, 0.68);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 18px 42px rgba(2, 6, 23, 0.25);
     }
     .glass-card .text-blue-950,
     .glass-card .text-blue-900,
@@ -76,20 +76,20 @@
     .glass-card input:not([type="checkbox"]),
     .glass-card select,
     .glass-card textarea {
-      background-color: rgba(248, 250, 252, 0.72);
+      background-color: rgba(248, 250, 252, 0.82);
       color: #0f172a;
       border-color: rgba(30, 58, 138, 0.22);
     }
     .glass-card input:focus,
     .glass-card select:focus,
     .glass-card textarea:focus {
-      background-color: rgba(255, 255, 255, 0.92);
+      background-color: rgba(255, 255, 255, 0.96);
       border-color: #1e3a8a;
     }
     .glass-card .bg-blue-50,
     .glass-card .bg-blue-50\/40,
     .glass-card .bg-blue-50\/50 {
-      background-color: rgba(241, 245, 249, 0.85);
+      background-color: rgba(241, 245, 249, 0.88);
     }
     .glass-card .text-blue-700,
     .glass-card .text-blue-800 {
@@ -120,6 +120,86 @@
   </style>
 </head>
 <body class="antialiased selection:bg-blue-900/20 selection:text-blue-950">
+  <!-- 进转登录页（打开链接首先弹出，背景为本团 bg.jpg） -->
+  <div id="entry-gate-screen" class="fixed inset-0 z-40 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-card w-full max-w-md rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
+      <div class="flex flex-col items-center text-center space-y-2.5 border-b border-blue-100/80 pb-4">
+        <div class="h-20 w-20 overflow-hidden rounded-3xl border-2 border-white/80 bg-slate-900 shadow-lg">
+          <img
+            src="bg.jpg"
+            alt="扯铃社标志"
+            class="h-full w-full object-cover"
+            onerror="this.onerror=null;this.src='https://placehold.co/160x160/0f172a/ffffff?text=%E6%89%AF%E9%93%83';"
+          />
+        </div>
+        <div>
+          <h2 class="text-xl font-extrabold tracking-tight text-blue-950">扯铃社出缺席与分数系统</h2>
+          <p class="mt-1 text-xs text-slate-600">输入姓名首字选择本人，首次登录请设置专属密码</p>
+        </div>
+      </div>
+
+      <form onsubmit="handleEntryLoginSubmit(event)" class="space-y-4">
+        <div class="relative">
+          <label for="entry-name" class="mb-1.5 block text-xs sm:text-sm font-bold text-slate-800">
+            团员姓名 <span class="text-rose-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="entry-name"
+            autocomplete="off"
+            placeholder="输入名字第一个字弹出列表..."
+            oninput="handleEntryNameAutocomplete()"
+            onfocus="handleEntryNameAutocomplete()"
+            class="w-full rounded-xl border border-blue-200 bg-white/85 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
+            required
+          />
+          <div
+            id="entry-name-autocomplete-list"
+            class="hidden absolute left-0 right-0 top-full z-30 mt-1 max-h-48 overflow-y-auto custom-scroll rounded-2xl border border-blue-200 bg-white shadow-xl divide-y divide-blue-50"
+          ></div>
+        </div>
+
+        <div id="entry-first-time-tip" class="hidden rounded-xl border border-amber-200 bg-amber-50/95 px-3.5 py-2 text-xs font-bold text-amber-800">
+          检测到你是第一次登录！下方输入的密码将成为你的专属密码，请牢记。
+        </div>
+
+        <div>
+          <label for="entry-password" class="mb-1.5 block text-xs sm:text-sm font-bold text-slate-800">
+            专属密码 <span class="text-rose-500">*</span>
+          </label>
+          <input
+            type="password"
+            id="entry-password"
+            autocomplete="off"
+            placeholder="请输入专属密码（首次登录即设为密码）"
+            class="w-full rounded-xl border border-blue-200 bg-white/85 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
+            required
+          />
+        </div>
+
+        <div id="entry-error-msg" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700"></div>
+
+        <button
+          type="submit"
+          class="w-full rounded-2xl bg-slate-900 px-5 py-3 text-sm font-extrabold text-white shadow-md transition hover:bg-blue-950 cursor-pointer"
+        >
+          登录并进入系统
+        </button>
+      </form>
+
+      <div class="flex items-center justify-between pt-2 border-t border-blue-100/80 text-xs">
+        <span class="text-slate-500">忘记密码请联系主席团重置</span>
+        <button
+          type="button"
+          onclick="openMgmtLoginModal()"
+          class="font-bold text-blue-900 underline decoration-blue-400 hover:text-blue-700 cursor-pointer"
+        >
+          管理层入口 ›
+        </button>
+      </div>
+    </div>
+  </div>
+
   <header class="sticky top-0 z-30 border-b border-white/30 bg-white/55 backdrop-blur-xl shadow-sm">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
       <div class="flex items-center gap-3 min-w-0">
@@ -148,6 +228,16 @@
       </div>
 
       <div class="flex items-center gap-2 sm:gap-2.5">
+        <span id="current-member-badge" class="hidden rounded-xl bg-blue-100 px-3 py-1.5 text-xs font-bold text-blue-900"></span>
+        <button
+          type="button"
+          id="btn-member-logout"
+          onclick="logoutMember()"
+          class="hidden rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+        >
+          切换账号
+        </button>
+
         <button
           type="button"
           id="btn-view-member"
@@ -229,40 +319,6 @@
         </div>
       </div>
 
-      <div id="student-id-gate-card" class="glass-card hidden rounded-3xl p-6 sm:p-8 shadow-sm max-w-lg mx-auto space-y-4">
-        <div class="space-y-1 border-b border-blue-100 pb-3">
-          <div class="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-bold text-blue-800">
-            🔒 隐私学号验证
-          </div>
-          <h2 id="student-gate-title" class="text-lg font-extrabold text-blue-950">请输入你的学号以查看记录</h2>
-          <p id="student-gate-subtitle" class="text-xs sm:text-sm text-slate-500">
-            为保护个人隐私，需输入与名册或登记记录一致的学号才可进入查看；学号不正确将无法进入。
-          </p>
-        </div>
-        <form onsubmit="handleStudentIdGateSubmit(event)" class="space-y-4">
-          <div>
-            <label for="student-gate-input" class="mb-1.5 block text-xs sm:text-sm font-bold text-slate-700">
-              团员学号 <span class="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              id="student-gate-input"
-              autocomplete="off"
-              placeholder="请输入你的学号，例如：20260201"
-              class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2.5 text-sm font-mono text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-              required
-            />
-          </div>
-          <div id="student-gate-error" class="hidden rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 border border-rose-200"></div>
-          <button
-            type="submit"
-            class="w-full rounded-2xl bg-gradient-to-r from-blue-600 to-sky-600 px-5 py-2.5 text-sm font-extrabold text-white shadow-md shadow-blue-200 transition hover:from-blue-700 hover:to-sky-700 cursor-pointer"
-          >
-            验证学号并进入
-          </button>
-        </form>
-      </div>
-
       <div id="mpanel-apply" class="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <form
           id="leave-application-form"
@@ -272,7 +328,7 @@
           <div class="border-b border-blue-100 pb-4">
             <h2 class="text-lg font-extrabold text-blue-950">填写请假申请单</h2>
             <p class="mt-1 text-xs sm:text-sm text-slate-500">
-              输入名字首字即可弹出匹配名册选项，点选后自动带出班级与学号；请上传请假证明照片。
+              登录后已自动带出你的姓名、班级与学号；请填写请假日期、类别并上传证明单照片。
             </p>
           </div>
 
@@ -284,16 +340,10 @@
               type="text"
               id="leave-name"
               autocomplete="off"
-              placeholder="例如：输入 陈 或 陈明轩..."
-              oninput="handleNameAutocomplete()"
-              onfocus="handleNameAutocomplete()"
+              placeholder="团员姓名"
               class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
               required
             />
-            <div
-              id="name-autocomplete-list"
-              class="hidden absolute left-0 right-0 top-full z-20 mt-1 max-h-52 overflow-y-auto custom-scroll rounded-2xl border border-blue-200 bg-white shadow-lg divide-y divide-blue-50"
-            ></div>
           </div>
 
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -316,7 +366,7 @@
               <input
                 type="text"
                 id="leave-student-id"
-                placeholder="例如：20260101"
+                placeholder="学号"
                 class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                 required
               />
@@ -415,6 +465,7 @@
         </form>
       </div>
 
+      <!-- 我的请假记录页面 -->
       <div id="mpanel-records" class="hidden space-y-4">
         <div class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm">
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-blue-100 pb-4">
@@ -424,29 +475,20 @@
                 点击任意记录的<strong>日期那一栏</strong>（或右侧 <span class="font-bold text-blue-700">›</span> 箭头），即可弹出当天提交的完整请假表格。
               </p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                id="btn-lock-records-sid"
-                onclick="lockStudentIdGate()"
-                class="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800 hover:bg-blue-100 cursor-pointer"
-              >
-                切换/锁定学号
-              </button>
-              <input
-                type="text"
-                id="member-record-filter"
-                oninput="renderMemberRecords()"
-                placeholder="按日期、姓名或假别筛选..."
-                class="w-full sm:w-52 rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-blue-500"
-              />
-            </div>
+            <input
+              type="text"
+              id="member-record-filter"
+              oninput="renderMemberRecords()"
+              placeholder="按日期、姓名或假别筛选..."
+              class="w-full sm:w-56 rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-xs sm:text-sm outline-none focus:border-blue-500"
+            />
           </div>
 
           <div id="member-records-list" class="mt-4 space-y-3"></div>
         </div>
       </div>
 
+      <!-- 团员分数查询页面（仅显示分数与扣分明细） -->
       <div id="mpanel-scores" class="hidden space-y-4">
         <div class="glass-card rounded-3xl p-5 sm:p-6 shadow-sm">
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-blue-100 pb-4">
@@ -457,14 +499,6 @@
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                id="btn-lock-scores-sid"
-                onclick="lockStudentIdGate()"
-                class="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800 hover:bg-blue-100 cursor-pointer"
-              >
-                切换/锁定学号
-              </button>
               <input
                 type="text"
                 id="score-search-input"
@@ -495,7 +529,7 @@
             <span id="mgmt-role-badge" class="rounded-full bg-blue-100 px-3 py-0.5 text-xs font-bold text-blue-800"></span>
           </div>
           <p class="mt-1 text-xs sm:text-sm text-slate-500">
-            进行请假审核（需输入批准人姓名与独立审批密码）、无故缺席登记、撤销指控以及维护社团名册。
+            进行请假审核、无故缺席登记、撤销指控以及维护社团名册与团员密码。
           </p>
         </div>
 
@@ -566,7 +600,7 @@
             </div>
             <div>
               <label for="absent-student-id" class="mb-1 block text-xs font-bold text-slate-700">学号 *</label>
-              <input type="text" id="absent-student-id" placeholder="学号" class="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500" required />
+              <input type="text" id="absent-student-id" placeholder="学号" class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-blue-500" required />
             </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
@@ -622,7 +656,7 @@
       <div id="gpanel-presidium" class="hidden glass-card rounded-3xl p-5 sm:p-6 shadow-sm space-y-6">
         <div class="border-b border-blue-100 pb-4">
           <h3 class="text-lg font-extrabold text-blue-950">主席团设置</h3>
-          <p class="text-xs sm:text-sm text-slate-500">仅主席团可见：管理基准分、管理层登录密码、假期免学号验证开关、免扣分设置，以及每位文书/主席团成员的独立姓名与审批密码。</p>
+          <p class="text-xs sm:text-sm text-slate-500">仅主席团可见：管理基准分、管理层登录密码、假期扣分/免扣分规则、独立审批人，以及各团员登录密码。</p>
         </div>
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div class="rounded-2xl border border-blue-100 bg-blue-50/40 p-4 sm:p-5 space-y-4">
@@ -640,46 +674,6 @@
               <input type="text" id="setting-presidium-pass" class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-blue-500" />
             </div>
             <button type="button" onclick="savePresidiumBasicSettings()" class="rounded-xl bg-blue-600 px-4 py-2 text-xs sm:text-sm font-bold text-white hover:bg-blue-700 cursor-pointer">保存基础设置</button>
-
-            <div class="border-t border-blue-200/80 pt-4 space-y-3">
-              <div>
-                <h5 class="text-sm font-extrabold text-blue-900">假期无需学号验证开关</h5>
-                <p class="text-xs text-slate-500">开启总开关后，团员查看请假记录与分数都不需要输入学号；也可在下方分别开启。</p>
-              </div>
-              <label class="flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-white px-3.5 py-2.5 cursor-pointer">
-                <div>
-                  <div class="text-xs sm:text-sm font-extrabold text-blue-950">假期无需学号验证</div>
-                  <div class="text-[11px] text-slate-500">一旦开启，团员端直接免学号进入</div>
-                </div>
-                <input
-                  type="checkbox"
-                  id="toggle-holiday-no-sid"
-                  onchange="saveHolidayNoSidSettings()"
-                  class="h-5 w-5 rounded border-blue-300 text-blue-900 accent-blue-900 cursor-pointer"
-                />
-              </label>
-
-              <div class="ml-3 space-y-2 border-l-2 border-blue-200 pl-3">
-                <label class="flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-white/90 px-3 py-2 cursor-pointer">
-                  <span class="text-xs font-bold text-slate-700">请假记录选项开启（免学号）</span>
-                  <input
-                    type="checkbox"
-                    id="toggle-holiday-no-sid-records"
-                    onchange="saveHolidayNoSidSettings()"
-                    class="h-4 w-4 rounded border-blue-300 text-blue-900 accent-blue-900 cursor-pointer"
-                  />
-                </label>
-                <label class="flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-white/90 px-3 py-2 cursor-pointer">
-                  <span class="text-xs font-bold text-slate-700">分数查询选项开启（免学号）</span>
-                  <input
-                    type="checkbox"
-                    id="toggle-holiday-no-sid-scores"
-                    onchange="saveHolidayNoSidSettings()"
-                    class="h-4 w-4 rounded border-blue-300 text-blue-900 accent-blue-900 cursor-pointer"
-                  />
-                </label>
-              </div>
-            </div>
 
             <div class="border-t border-blue-200/80 pt-4 space-y-3">
               <div>
@@ -726,11 +720,20 @@
             </form>
             <div id="approvers-list" class="space-y-2 max-h-60 overflow-y-auto custom-scroll"></div>
           </div>
+
+          <div class="rounded-2xl border border-blue-100 bg-white p-4 sm:p-5 space-y-4 lg:col-span-2">
+            <div>
+              <h4 class="text-sm font-extrabold text-blue-900">各团员登录密码管理</h4>
+              <p class="text-xs text-slate-500">团员首次登录时会自行设置专属密码；主席团可在此查看、修改或清空重置（清空后团员下次登录可重新设置）。</p>
+            </div>
+            <div id="member-passwords-list" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 max-h-72 overflow-y-auto custom-scroll"></div>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
+  <!-- 管理层登录弹窗 -->
   <div id="mgmt-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs">
     <div class="w-full max-w-md rounded-3xl border border-blue-100 bg-white p-6 shadow-2xl space-y-5">
       <div class="flex items-center justify-between border-b border-blue-50 pb-3">
@@ -772,6 +775,7 @@
     </div>
   </div>
 
+  <!-- 独立审批人验证弹窗 -->
   <div id="approve-auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs">
     <div class="w-full max-w-md rounded-3xl border border-blue-100 bg-white p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-blue-50 pb-3">
@@ -784,7 +788,7 @@
       <form onsubmit="handleApproveAuthSubmit(event)" class="space-y-4">
         <div>
           <label for="approve-person-name" class="mb-1 block text-xs font-bold text-slate-700">批准人姓名（文书或主席团） *</label>
-          <input type="text" id="approve-person-name" placeholder="请输入你的姓名，例如：林文书" class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-blue-500" required />
+          <input type="text" id="approve-person-name" placeholder="请输入你的姓名，例如：文书组长" class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-blue-500" required />
         </div>
         <div>
           <label for="approve-person-pin" class="mb-1 block text-xs font-bold text-slate-700">个人独立审批密码 *</label>
@@ -799,6 +803,7 @@
     </div>
   </div>
 
+  <!-- 请假表格 / 扣分详情弹窗 -->
   <div id="member-leave-form-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
     <div class="w-full max-w-lg rounded-3xl border border-blue-100 bg-white p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto custom-scroll">
       <div class="flex items-start justify-between gap-3 border-b border-blue-100 pb-3">
@@ -815,6 +820,7 @@
     </div>
   </div>
 
+  <!-- 证明单大图预览 -->
   <div id="proof-lightbox" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4" onclick="closeProofLightbox()">
     <div class="relative max-w-2xl w-full rounded-2xl bg-white p-3 shadow-2xl" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between pb-2 px-1">
@@ -825,6 +831,7 @@
     </div>
   </div>
 
+  <!-- 居中提示弹窗 -->
   <div id="center-notice-modal" class="fixed inset-0 z-60 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
     <div class="w-full max-w-sm rounded-3xl border border-blue-100 bg-white p-6 text-center shadow-2xl space-y-4">
       <div id="center-notice-icon" class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100 text-2xl">ℹ️</div>
@@ -836,6 +843,7 @@
     </div>
   </div>
 
+  <!-- 全体团员出缺席率及扣分统计表弹窗 -->
   <div id="attendance-stats-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
     <div class="w-full max-w-5xl rounded-3xl border border-blue-100 bg-white p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
       <div class="flex flex-wrap items-start justify-between gap-3 border-b border-blue-100 pb-3">
@@ -902,9 +910,6 @@
         baseScore: 100,
         secretaryPass: '1234',
         presidiumPass: '8888',
-        holidayNoSidAll: false,
-        holidayNoSidRecords: false,
-        holidayNoSidScores: false,
         leaveDeductionRules: [
           { id: 'rule-sick', type: '病假', points: 0 },
           { id: 'rule-personal', type: '事假', points: 2 },
@@ -920,9 +925,9 @@
           { id: 'app-pre-1', name: '社长', role: '主席团', pin: '9999' },
         ],
         roster: [
-          { id: 'm-1', name: '陈明轩', className: '高二信', studentId: '20260201' },
-          { id: 'm-2', name: '林子晴', className: '高二义', studentId: '20260202' },
-          { id: 'm-3', name: '黄宇航', className: '初一忠', studentId: '20260103' },
+          { id: 'm-1', name: '陈明轩', className: '高二信', studentId: '20260201', loginPassword: '' },
+          { id: 'm-2', name: '林子晴', className: '高二义', studentId: '20260202', loginPassword: '' },
+          { id: 'm-3', name: '黄宇航', className: '初一忠', studentId: '20260103', loginPassword: '' },
         ],
       },
       leaveRecords: [],
@@ -932,7 +937,7 @@
     const UIState = {
       topMode: 'member',
       memberTab: 'apply',
-      verifiedStudentId: '',
+      loggedInMember: null,
       mgmtRole: null,
       mgmtTab: 'review',
       reviewFilter: 'all',
@@ -957,9 +962,6 @@
                 settings: {
                   ...structuredClone(DEFAULT_DATA.settings),
                   ...(parsed.settings || {}),
-                  holidayNoSidAll: Boolean(parsed?.settings?.holidayNoSidAll),
-                  holidayNoSidRecords: Boolean(parsed?.settings?.holidayNoSidRecords),
-                  holidayNoSidScores: Boolean(parsed?.settings?.holidayNoSidScores),
                   leaveDeductionRules: Array.isArray(parsed?.settings?.leaveDeductionRules)
                     ? parsed.settings.leaveDeductionRules
                     : structuredClone(DEFAULT_DATA.settings.leaveDeductionRules),
@@ -970,7 +972,10 @@
                     ? parsed.settings.approvers
                     : structuredClone(DEFAULT_DATA.settings.approvers),
                   roster: Array.isArray(parsed?.settings?.roster)
-                    ? parsed.settings.roster
+                    ? parsed.settings.roster.map((m) => ({
+                        loginPassword: '',
+                        ...m,
+                      }))
                     : structuredClone(DEFAULT_DATA.settings.roster),
                 },
                 leaveRecords: Array.isArray(parsed.leaveRecords) ? parsed.leaveRecords : [],
@@ -1001,14 +1006,6 @@
 
     window.Store = Store;
     window.DEFAULT_DATA = DEFAULT_DATA;
-
-    function isNoSidBypassActive(tab) {
-      const s = Store.data.settings || {};
-      if (s.holidayNoSidAll) return true;
-      if (tab === 'records') return Boolean(s.holidayNoSidRecords);
-      if (tab === 'scores') return Boolean(s.holidayNoSidScores);
-      return false;
-    }
 
     function todayISO() {
       const now = new Date();
@@ -1078,116 +1075,180 @@
       }
     }
 
-    function getKnownStudentIdsSet() {
-      const set = new Set();
-      (Store.data.settings.roster || []).forEach((m) => {
-        const sid = (m.studentId || '').trim().toLowerCase();
-        if (sid) set.add(sid);
-      });
-      (Store.data.leaveRecords || []).forEach((r) => {
-        const sid = (r.studentId || '').trim().toLowerCase();
-        if (sid) set.add(sid);
-      });
-      (Store.data.absentRecords || []).forEach((a) => {
-        const sid = (a.studentId || '').trim().toLowerCase();
-        if (sid) set.add(sid);
-      });
-      return set;
+    // 进转页姓名首字自动补全
+    function handleEntryNameAutocomplete() {
+      const nameInput = document.getElementById('entry-name');
+      const listEl = document.getElementById('entry-name-autocomplete-list');
+      const tipEl = document.getElementById('entry-first-time-tip');
+      if (!nameInput || !listEl) return;
+
+      const rawVal = nameInput.value.trim();
+      const query = rawVal.toLowerCase();
+      const roster = Store.data.settings.roster || [];
+      const exactMember = roster.find((m) => (m.name || '').trim() === rawVal);
+
+      if (tipEl) {
+        const isFirstTime = Boolean(exactMember && !String(exactMember.loginPassword || '').trim());
+        tipEl.classList.toggle('hidden', !isFirstTime);
+      }
+
+      const matches = query
+        ? roster.filter((m) => (m.name || '').toLowerCase().includes(query))
+        : roster.slice(0, 8);
+
+      if (!matches.length) {
+        listEl.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+
+      listEl.innerHTML = matches.map((m) => `
+        <button type="button" onclick="selectEntryRosterMember('${escapeHtml(m.name)}')" class="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs sm:text-sm hover:bg-blue-50 cursor-pointer">
+          <span class="font-bold text-blue-950">${escapeHtml(m.name)}</span>
+          <span class="text-xs text-slate-500">${escapeHtml(m.className)}</span>
+        </button>
+      `).join('');
+      listEl.classList.remove('hidden');
     }
 
-    function handleStudentIdGateSubmit(event) {
-      event.preventDefault();
-      const inputEl = document.getElementById('student-gate-input');
-      const errEl = document.getElementById('student-gate-error');
-      const rawSid = (inputEl?.value || '').trim();
-      const normalized = rawSid.toLowerCase();
-      const knownIds = getKnownStudentIdsSet();
+    function selectEntryRosterMember(name) {
+      const nameInput = document.getElementById('entry-name');
+      const listEl = document.getElementById('entry-name-autocomplete-list');
+      const tipEl = document.getElementById('entry-first-time-tip');
+      if (nameInput) nameInput.value = name;
+      if (listEl) {
+        listEl.classList.add('hidden');
+        listEl.innerHTML = '';
+      }
+      const member = (Store.data.settings.roster || []).find((m) => (m.name || '').trim() === name);
+      if (tipEl) {
+        const isFirstTime = Boolean(member && !String(member.loginPassword || '').trim());
+        tipEl.classList.toggle('hidden', !isFirstTime);
+      }
+      document.getElementById('entry-password')?.focus();
+    }
 
-      if (!normalized || !knownIds.has(normalized)) {
-        const msg = '学号输入不对或系统中暂无此学号记录，无法进入查看。';
+    document.addEventListener('click', (e) => {
+      const nameInput = document.getElementById('entry-name');
+      const listEl = document.getElementById('entry-name-autocomplete-list');
+      if (!nameInput || !listEl) return;
+      if (!nameInput.contains(e.target) && !listEl.contains(e.target)) {
+        listEl.classList.add('hidden');
+      }
+    });
+
+    function handleEntryLoginSubmit(event) {
+      event.preventDefault();
+      const name = (document.getElementById('entry-name')?.value || '').trim();
+      const password = (document.getElementById('entry-password')?.value || '').trim();
+      const errEl = document.getElementById('entry-error-msg');
+
+      const showErr = (msg) => {
         if (errEl) {
           errEl.textContent = msg;
           errEl.classList.remove('hidden');
         }
+      };
+
+      if (!name || !password) {
+        showErr('请输入姓名和专属密码。');
         return;
       }
 
-      UIState.verifiedStudentId = rawSid;
+      const roster = Store.data.settings.roster || [];
+      const member = roster.find((m) => (m.name || '').trim() === name);
+      if (!member) {
+        showErr('名册中找不到该姓名，请联系管理层确认。');
+        return;
+      }
+
+      const savedPass = String(member.loginPassword || '').trim();
+      if (!savedPass) {
+        member.loginPassword = password;
+        Store.save();
+        showBanner(`欢迎 ${member.name}！已设置你的专属登录密码。`, 'success');
+      } else if (savedPass !== password) {
+        showErr('专属密码不正确，请重新输入（忘记密码请联系主席团修改）。');
+        return;
+      }
+
       if (errEl) {
         errEl.classList.add('hidden');
         errEl.textContent = '';
       }
-      syncMemberPrivacyView();
-      renderMemberRecords();
-      renderMemberScores();
+      UIState.loggedInMember = { ...member };
+      document.getElementById('entry-gate-screen')?.classList.add('hidden');
+      switchTopMode('member');
+      renderAll();
     }
 
-    function lockStudentIdGate() {
-      UIState.verifiedStudentId = '';
-      const inputEl = document.getElementById('student-gate-input');
-      const errEl = document.getElementById('student-gate-error');
-      if (inputEl) inputEl.value = '';
-      if (errEl) {
-        errEl.classList.add('hidden');
-        errEl.textContent = '';
-      }
-      syncMemberPrivacyView();
-    }
-
-    function syncMemberPrivacyView() {
-      const tab = UIState.memberTab;
-      const isPrivateTab = tab === 'records' || tab === 'scores';
-      const bypass = isNoSidBypassActive(tab);
-      const isUnlocked = bypass || Boolean((UIState.verifiedStudentId || '').trim());
-
-      const gateCard = document.getElementById('student-id-gate-card');
-      const applyPanel = document.getElementById('mpanel-apply');
-      const recordsPanel = document.getElementById('mpanel-records');
-      const scoresPanel = document.getElementById('mpanel-scores');
+    function applyLoggedInMemberUI() {
+      const m = UIState.loggedInMember;
+      const badge = document.getElementById('current-member-badge');
+      const logoutBtn = document.getElementById('btn-member-logout');
       const statusBadge = document.getElementById('verified-student-status');
-      const titleEl = document.getElementById('student-gate-title');
-      const lockRecBtn = document.getElementById('btn-lock-records-sid');
-      const lockScoreBtn = document.getElementById('btn-lock-scores-sid');
 
-      if (lockRecBtn) lockRecBtn.classList.toggle('hidden', isNoSidBypassActive('records'));
-      if (lockScoreBtn) lockScoreBtn.classList.toggle('hidden', isNoSidBypassActive('scores'));
-
+      if (badge) {
+        badge.textContent = m ? `当前团员：${m.name}` : '';
+        badge.classList.toggle('hidden', !m);
+      }
+      if (logoutBtn) logoutBtn.classList.toggle('hidden', !m);
       if (statusBadge) {
-        if (isPrivateTab && bypass) {
-          statusBadge.textContent = '假期免学号验证已开启';
-          statusBadge.classList.remove('hidden');
-        } else if ((UIState.verifiedStudentId || '').trim()) {
-          statusBadge.textContent = `已验证学号：${UIState.verifiedStudentId}`;
-          statusBadge.classList.remove('hidden');
-        } else {
-          statusBadge.classList.add('hidden');
+        statusBadge.textContent = m ? `${m.name} · ${m.className}（${m.studentId}）` : '';
+        statusBadge.classList.toggle('hidden', !m);
+      }
+
+      // 自动填写请假表格的资料栏并锁定，防止冒名
+      const lvName = document.getElementById('leave-name');
+      const lvClass = document.getElementById('leave-class');
+      const lvSid = document.getElementById('leave-student-id');
+      if (m) {
+        if (lvName) {
+          lvName.value = m.name || '';
+          lvName.readOnly = true;
+          lvName.classList.add('bg-slate-100', 'cursor-not-allowed');
+        }
+        if (lvClass) {
+          lvClass.value = m.className || '';
+          lvClass.disabled = true;
+          lvClass.classList.add('bg-slate-100', 'cursor-not-allowed');
+        }
+        if (lvSid) {
+          lvSid.value = m.studentId || '';
+          lvSid.readOnly = true;
+          lvSid.classList.add('bg-slate-100', 'cursor-not-allowed');
         }
       }
+    }
 
-      if (titleEl) {
-        titleEl.textContent = tab === 'scores'
-          ? '请输入你的学号以查询团员分数'
-          : '请输入你的学号以查看我的请假记录';
+    function logoutMember() {
+      UIState.loggedInMember = null;
+      const lvName = document.getElementById('leave-name');
+      const lvClass = document.getElementById('leave-class');
+      const lvSid = document.getElementById('leave-student-id');
+      if (lvName) {
+        lvName.value = '';
+        lvName.readOnly = false;
+        lvName.classList.remove('bg-slate-100', 'cursor-not-allowed');
       }
-
-      if (applyPanel) applyPanel.classList.toggle('hidden', tab !== 'apply');
-
-      if (!isPrivateTab) {
-        if (gateCard) gateCard.classList.add('hidden');
-        if (recordsPanel) recordsPanel.classList.add('hidden');
-        if (scoresPanel) scoresPanel.classList.add('hidden');
-        return;
+      if (lvClass) {
+        lvClass.value = '';
+        lvClass.disabled = false;
+        lvClass.classList.remove('bg-slate-100', 'cursor-not-allowed');
       }
-
-      if (!isUnlocked) {
-        if (gateCard) gateCard.classList.remove('hidden');
-        if (recordsPanel) recordsPanel.classList.add('hidden');
-        if (scoresPanel) scoresPanel.classList.add('hidden');
-      } else {
-        if (gateCard) gateCard.classList.add('hidden');
-        if (recordsPanel) recordsPanel.classList.toggle('hidden', tab !== 'records');
-        if (scoresPanel) scoresPanel.classList.toggle('hidden', tab !== 'scores');
+      if (lvSid) {
+        lvSid.value = '';
+        lvSid.readOnly = false;
+        lvSid.classList.remove('bg-slate-100', 'cursor-not-allowed');
       }
+      const entryName = document.getElementById('entry-name');
+      const entryPass = document.getElementById('entry-password');
+      if (entryName) entryName.value = '';
+      if (entryPass) entryPass.value = '';
+      document.getElementById('entry-first-time-tip')?.classList.add('hidden');
+      document.getElementById('entry-error-msg')?.classList.add('hidden');
+      document.getElementById('entry-gate-screen')?.classList.remove('hidden');
+      applyLoggedInMemberUI();
     }
 
     function populateClassSelects() {
@@ -1201,6 +1262,9 @@
           ALLOWED_CLASSES.map((cls) => `<option value="${escapeHtml(cls)}">${escapeHtml(cls)}</option>`).join('');
         if (currentVal && ALLOWED_CLASSES.includes(currentVal)) sel.value = currentVal;
       });
+      if (UIState.loggedInMember) {
+        applyLoggedInMemberUI();
+      }
     }
 
     function populateLeaveTypeSelect() {
@@ -1256,50 +1320,6 @@
       }
       return basePts;
     }
-
-    function handleNameAutocomplete() {
-      const nameInput = document.getElementById('leave-name');
-      const listEl = document.getElementById('name-autocomplete-list');
-      if (!nameInput || !listEl) return;
-      const query = nameInput.value.trim().toLowerCase();
-      const roster = Store.data.settings.roster || [];
-      const matches = query
-        ? roster.filter((m) => (m.name || '').toLowerCase().includes(query))
-        : roster.slice(0, 8);
-      if (!matches.length) {
-        listEl.classList.add('hidden');
-        listEl.innerHTML = '';
-        return;
-      }
-      listEl.innerHTML = matches.map((m) => `
-        <button type="button" onclick="selectRosterMemberForLeave('${escapeHtml(m.name)}', '${escapeHtml(m.className)}', '${escapeHtml(m.studentId)}')" class="flex w-full items-center justify-between px-3.5 py-2 text-left text-xs sm:text-sm hover:bg-blue-50 cursor-pointer">
-          <span class="font-bold text-blue-950">${escapeHtml(m.name)}</span>
-          <span class="text-xs text-slate-500">${escapeHtml(m.className)}</span>
-        </button>
-      `).join('');
-      listEl.classList.remove('hidden');
-    }
-
-    function selectRosterMemberForLeave(name, className, studentId) {
-      const nameInput = document.getElementById('leave-name');
-      const classSelect = document.getElementById('leave-class');
-      const sidInput = document.getElementById('leave-student-id');
-      const listEl = document.getElementById('name-autocomplete-list');
-      if (nameInput) nameInput.value = name;
-      if (classSelect && ALLOWED_CLASSES.includes(className)) classSelect.value = className;
-      if (sidInput) sidInput.value = studentId;
-      if (listEl) {
-        listEl.classList.add('hidden');
-        listEl.innerHTML = '';
-      }
-    }
-
-    document.addEventListener('click', (e) => {
-      const nameInput = document.getElementById('leave-name');
-      const listEl = document.getElementById('name-autocomplete-list');
-      if (!nameInput || !listEl) return;
-      if (!nameInput.contains(e.target) && !listEl.contains(e.target)) listEl.classList.add('hidden');
-    });
 
     function compressImageFileToDataUrl(file, maxEdge = 960, quality = 0.72) {
       return new Promise((resolve, reject) => {
@@ -1399,15 +1419,16 @@
 
     function handleLeaveFormSubmit(event) {
       event.preventDefault();
-      const name = document.getElementById('leave-name').value.trim();
-      const className = document.getElementById('leave-class').value.trim();
-      const studentId = document.getElementById('leave-student-id').value.trim();
+      const m = UIState.loggedInMember;
+      const name = (m ? m.name : document.getElementById('leave-name').value).trim();
+      const className = (m ? m.className : document.getElementById('leave-class').value).trim();
+      const studentId = (m ? m.studentId : document.getElementById('leave-student-id').value).trim();
       const date = document.getElementById('leave-date').value.trim();
       const type = document.getElementById('leave-type').value.trim();
       const reason = document.getElementById('leave-reason').value.trim();
 
       if (!name || !className || !studentId || !date || !type) {
-        showBanner('请完整填写姓名、班级、学号、请假日期与请假类别。', 'warn');
+        showBanner('请完整填写请假日期与请假类别。', 'warn');
         return;
       }
 
@@ -1423,6 +1444,7 @@
       event.target.reset();
       document.getElementById('leave-date').value = todayISO();
       clearPendingProofs();
+      if (m) applyLoggedInMemberUI();
       showBanner(`已提交 ${name}（${date} · ${type}）的请假申请，可在「我的请假记录」查看详情。`, 'success');
       renderAll();
     }
@@ -1430,15 +1452,11 @@
     function renderMemberRecords() {
       const container = document.getElementById('member-records-list');
       if (!container) return;
-      const bypass = isNoSidBypassActive('records');
-      const targetSid = (UIState.verifiedStudentId || '').trim().toLowerCase();
-      if (!bypass && !targetSid) {
-        container.innerHTML = '';
-        return;
-      }
+      const m = UIState.loggedInMember;
+      const targetSid = (m?.studentId || '').trim().toLowerCase();
       const filterText = (document.getElementById('member-record-filter')?.value || '').trim().toLowerCase();
       const records = (Store.data.leaveRecords || []).filter((r) => {
-        if (!bypass && (r.studentId || '').trim().toLowerCase() !== targetSid) return false;
+        if (m && (r.studentId || '').trim().toLowerCase() !== targetSid) return false;
         if (!filterText) return true;
         return (r.type || '').toLowerCase().includes(filterText) ||
           (r.date || '').toLowerCase().includes(filterText) ||
@@ -1552,7 +1570,6 @@
       UIState.activeModalLeaveId = null;
     }
 
-    // 只统计分数与扣分明细，不把请假记录列表放入「团员分数查询」
     function computeMemberScores() {
       const baseScore = Number(Store.data.settings.baseScore) || 100;
       const map = new Map();
@@ -1625,24 +1642,19 @@
       if (badge) badge.textContent = String(baseScore);
       if (!container) return;
 
-      const bypass = isNoSidBypassActive('scores');
-      const targetSid = (UIState.verifiedStudentId || '').trim().toLowerCase();
-      if (!bypass && !targetSid) {
-        container.innerHTML = '';
-        return;
-      }
-
+      const m = UIState.loggedInMember;
+      const targetSid = (m?.studentId || '').trim().toLowerCase();
       const q = (document.getElementById('score-search-input')?.value || '').trim().toLowerCase();
       const clsFilter = (document.getElementById('score-class-filter')?.value || '').trim();
-      const list = computeMemberScores().filter((m) => {
-        if (!bypass && (m.studentId || '').trim().toLowerCase() !== targetSid) return false;
-        if (clsFilter && m.className !== clsFilter) return false;
+      const list = computeMemberScores().filter((item) => {
+        if (m && (item.studentId || '').trim().toLowerCase() !== targetSid) return false;
+        if (clsFilter && item.className !== clsFilter) return false;
         if (!q) return true;
         return (
-          m.name.toLowerCase().includes(q) ||
-          m.className.toLowerCase().includes(q) ||
-          m.studentId.toLowerCase().includes(q) ||
-          m.items.some(
+          item.name.toLowerCase().includes(q) ||
+          item.className.toLowerCase().includes(q) ||
+          item.studentId.toLowerCase().includes(q) ||
+          item.items.some(
             (it) =>
               (it.date || '').toLowerCase().includes(q) ||
               (it.detail || '').toLowerCase().includes(q) ||
@@ -1656,13 +1668,13 @@
         return;
       }
 
-      container.innerHTML = list.map((m) => {
-        const itemsHtml = m.items.length
-          ? m.items.map((it) => `
+      container.innerHTML = list.map((item) => {
+        const itemsHtml = item.items.length
+          ? item.items.map((it) => `
               <div class="rounded-xl bg-blue-50/50 p-2.5 text-xs border border-blue-100/80">
                 <div class="space-y-0.5">
                   <div class="font-bold text-blue-950 flex flex-wrap items-center gap-1.5">
-                    <button type="button" onclick="openMemberLeaveFormModalByDateAndMember('${escapeHtml(it.date)}', '${escapeHtml(m.name)}', '${escapeHtml(m.studentId)}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-100/80 hover:bg-blue-200/80 text-blue-950 font-extrabold underline decoration-blue-400 cursor-pointer">
+                    <button type="button" onclick="openMemberLeaveFormModalByDateAndMember('${escapeHtml(it.date)}', '${escapeHtml(item.name)}', '${escapeHtml(item.studentId)}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-100/80 hover:bg-blue-200/80 text-blue-950 font-extrabold underline decoration-blue-400 cursor-pointer">
                       <span>${escapeHtml(it.date)}</span><span class="text-blue-700">›</span>
                     </button>
                     <span>· ${escapeHtml(it.type)}（${escapeHtml(it.title)}）</span>
@@ -1678,12 +1690,12 @@
           <div class="rounded-2xl border border-blue-100 bg-white p-4 shadow-2xs space-y-3">
             <div class="flex items-start justify-between gap-2 border-b border-blue-50 pb-2.5">
               <div>
-                <div class="text-base font-extrabold text-blue-950">${escapeHtml(m.name)}</div>
-                <div class="text-xs text-slate-500">${escapeHtml(m.className || '未填班级')} · <span class="font-mono">${escapeHtml(m.studentId || '未填学号')}</span></div>
+                <div class="text-base font-extrabold text-blue-950">${escapeHtml(item.name)}</div>
+                <div class="text-xs text-slate-500">${escapeHtml(item.className || '未填班级')} · <span class="font-mono">${escapeHtml(item.studentId || '未填学号')}</span></div>
               </div>
               <div class="text-right">
-                <div class="text-xl font-extrabold ${m.score < 80 ? 'text-rose-600' : 'text-blue-700'}">${m.score} 分</div>
-                <div class="mt-0.5 inline-block rounded-lg ${m.deducted > 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'} px-2 py-0.5 text-xs font-extrabold border">扣 ${m.deducted} 分</div>
+                <div class="text-xl font-extrabold ${item.score < 80 ? 'text-rose-600' : 'text-blue-700'}">${item.score} 分</div>
+                <div class="mt-0.5 inline-block rounded-lg ${item.deducted > 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'} px-2 py-0.5 text-xs font-extrabold border">扣 ${item.deducted} 分</div>
               </div>
             </div>
             <div class="space-y-2">${itemsHtml}</div>
@@ -1751,7 +1763,6 @@
       if (recordsPanel) recordsPanel.classList.toggle('hidden', validTab !== 'records');
       if (scoresPanel) scoresPanel.classList.toggle('hidden', validTab !== 'scores');
 
-      syncMemberPrivacyView();
       if (validTab === 'records') renderMemberRecords();
       if (validTab === 'scores') renderMemberScores();
     }
@@ -1802,6 +1813,7 @@
       UIState.topMode = 'mgmt';
       UIState.mgmtTab = 'review';
       closeMgmtLoginModal();
+      document.getElementById('entry-gate-screen')?.classList.add('hidden');
       updateMgmtHeaderButtons();
       syncTopModeButtons();
       renderMgmtWorkspace();
@@ -1816,7 +1828,12 @@
       removePresidiumTabButton();
       updateMgmtHeaderButtons();
       syncTopModeButtons();
-      switchTopMode('member');
+      document.getElementById('mgmt-section').classList.add('hidden');
+      if (!UIState.loggedInMember) {
+        document.getElementById('entry-gate-screen')?.classList.remove('hidden');
+      } else {
+        switchTopMode('member');
+      }
       showBanner('已退出管理层登录。', 'info');
     }
 
@@ -2117,7 +2134,7 @@
       const className = document.getElementById('roster-class').value.trim();
       const studentId = document.getElementById('roster-sid').value.trim();
       if (!name || !className || !studentId) return;
-      Store.data.settings.roster.push({ id: 'm-' + Date.now(), name, className, studentId });
+      Store.data.settings.roster.push({ id: 'm-' + Date.now(), name, className, studentId, loginPassword: '' });
       Store.save();
       event.target.reset();
       showBanner(`已将 ${name} 加入社团名册。`, 'success');
@@ -2157,35 +2174,15 @@
       const baseInp = document.getElementById('setting-base-score');
       const secInp = document.getElementById('setting-secretary-pass');
       const preInp = document.getElementById('setting-presidium-pass');
-      const noSidAll = document.getElementById('toggle-holiday-no-sid');
-      const noSidRec = document.getElementById('toggle-holiday-no-sid-records');
-      const noSidSco = document.getElementById('toggle-holiday-no-sid-scores');
 
       if (baseInp) baseInp.value = String(Store.data.settings.baseScore ?? 100);
       if (secInp) secInp.value = String(Store.data.settings.secretaryPass ?? '1234');
       if (preInp) preInp.value = String(Store.data.settings.presidiumPass ?? '8888');
-      if (noSidAll) noSidAll.checked = Boolean(Store.data.settings.holidayNoSidAll);
-      if (noSidRec) noSidRec.checked = Boolean(Store.data.settings.holidayNoSidRecords);
-      if (noSidSco) noSidSco.checked = Boolean(Store.data.settings.holidayNoSidScores);
 
       renderLeaveDeductionRules();
       renderExemptRules();
       renderApproversList();
-    }
-
-    function saveHolidayNoSidSettings() {
-      if (UIState.mgmtRole !== 'presidium') return;
-      const noSidAll = Boolean(document.getElementById('toggle-holiday-no-sid')?.checked);
-      const noSidRec = Boolean(document.getElementById('toggle-holiday-no-sid-records')?.checked);
-      const noSidSco = Boolean(document.getElementById('toggle-holiday-no-sid-scores')?.checked);
-      Store.data.settings.holidayNoSidAll = noSidAll;
-      Store.data.settings.holidayNoSidRecords = noSidRec;
-      Store.data.settings.holidayNoSidScores = noSidSco;
-      Store.save();
-      syncMemberPrivacyView();
-      renderMemberRecords();
-      renderMemberScores();
-      showBanner('假期免学号验证开关已更新并同步。', 'success');
+      renderMemberPasswordsList();
     }
 
     function savePresidiumBasicSettings() {
@@ -2200,6 +2197,55 @@
       Store.save();
       renderAll();
       showBanner('基础分数与管理层登录密码已保存。', 'success');
+    }
+
+    function renderMemberPasswordsList() {
+      const listEl = document.getElementById('member-passwords-list');
+      if (!listEl) return;
+      const roster = Store.data.settings.roster || [];
+      if (!roster.length) {
+        listEl.innerHTML = '<div class="col-span-full rounded-xl border border-dashed border-blue-200 p-4 text-center text-xs text-slate-400">名册暂无团员</div>';
+        return;
+      }
+      listEl.innerHTML = roster.map((m) => `
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50/30 p-3 text-xs">
+          <div>
+            <div class="font-bold text-blue-950">${escapeHtml(m.name)} <span class="font-normal text-slate-500">${escapeHtml(m.className)}</span></div>
+            <div class="font-mono text-[11px] text-slate-500">${escapeHtml(m.studentId)}</div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input
+              type="text"
+              id="mpass-edit-${escapeHtml(m.id)}"
+              value="${escapeHtml(m.loginPassword || '')}"
+              placeholder="未设置（首次登录填）"
+              class="w-32 rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-xs font-mono outline-none focus:border-blue-500"
+            />
+            <button type="button" onclick="updateMemberLoginPassword('${escapeHtml(m.id)}')" class="rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-blue-700 cursor-pointer">保存</button>
+            <button type="button" onclick="resetMemberLoginPassword('${escapeHtml(m.id)}')" class="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 hover:bg-amber-100 cursor-pointer">清空</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateMemberLoginPassword(memberId) {
+      if (UIState.mgmtRole !== 'presidium') return;
+      const newPass = (document.getElementById(`mpass-edit-${memberId}`)?.value || '').trim();
+      const target = (Store.data.settings.roster || []).find((m) => m.id === memberId);
+      if (!target) return;
+      target.loginPassword = newPass;
+      Store.save();
+      renderMemberPasswordsList();
+      showBanner(
+        newPass ? `已将 ${target.name} 的登录密码修改为：${newPass}` : `已清空 ${target.name} 的登录密码，下次登录可重新设置。`,
+        'success'
+      );
+    }
+
+    function resetMemberLoginPassword(memberId) {
+      const inp = document.getElementById(`mpass-edit-${memberId}`);
+      if (inp) inp.value = '';
+      updateMemberLoginPassword(memberId);
     }
 
     function handleAddApprover(event) {
@@ -2615,7 +2661,7 @@
       populateClassSelects();
       populateLeaveTypeSelect();
       syncTopModeButtons();
-      syncMemberPrivacyView();
+      applyLoggedInMemberUI();
       renderMemberRecords();
       renderMemberScores();
       if (UIState.mgmtRole) {
@@ -2650,9 +2696,6 @@
         baseScore: 100,
         secretaryPass: '1234',
         presidiumPass: '8888',
-        holidayNoSidAll: false,
-        holidayNoSidRecords: false,
-        holidayNoSidScores: false,
         leaveDeductionRules: [
           { id: 'rule-sick', type: '病假', points: 0 },
           { id: 'rule-personal', type: '事假', points: 2 },
@@ -2753,13 +2796,12 @@
           baseScore: Number(parsed?.settings?.baseScore) || 100,
           secretaryPass: parsed?.settings?.secretaryPass || '1234',
           presidiumPass: parsed?.settings?.presidiumPass || '8888',
-          holidayNoSidAll: Boolean(parsed?.settings?.holidayNoSidAll),
-          holidayNoSidRecords: Boolean(parsed?.settings?.holidayNoSidRecords),
-          holidayNoSidScores: Boolean(parsed?.settings?.holidayNoSidScores),
           leaveDeductionRules: Array.isArray(parsed?.settings?.leaveDeductionRules) ? parsed.settings.leaveDeductionRules : structuredClone(baseDefault.settings.leaveDeductionRules),
           exemptRules: Array.isArray(parsed?.settings?.exemptRules) ? parsed.settings.exemptRules : structuredClone(baseDefault.settings.exemptRules),
           approvers: Array.isArray(parsed?.settings?.approvers) ? parsed.settings.approvers : structuredClone(baseDefault.settings.approvers),
-          roster: Array.isArray(parsed?.settings?.roster) ? parsed.settings.roster : structuredClone(baseDefault.settings.roster),
+          roster: Array.isArray(parsed?.settings?.roster)
+            ? parsed.settings.roster.map((m) => ({ loginPassword: '', ...m }))
+            : structuredClone(baseDefault.settings.roster),
         },
         leaveRecords: Array.isArray(parsed?.leaveRecords) ? parsed.leaveRecords : [],
         absentRecords: Array.isArray(parsed?.absentRecords) ? parsed.absentRecords : [],
